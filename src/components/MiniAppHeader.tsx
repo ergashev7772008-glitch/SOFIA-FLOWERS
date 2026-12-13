@@ -1,7 +1,7 @@
 import {useEffect, useRef} from 'react';
 import {MapPin, Phone, ShoppingBag} from 'lucide-react';
 
-export type MiniAppTab = 'catalog' | 'cart' | 'admin';
+export type MiniAppTab = 'catalog' | 'cart' | 'admin' | 'account';
 
 interface MiniAppHeaderProps {
   activeTab: MiniAppTab;

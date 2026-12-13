@@ -1,6 +1,6 @@
 import {createHash, timingSafeEqual} from 'node:crypto';
 import type {RequestHandler} from 'express';
-import type {BouquetProduct} from '../data/catalog.ts';
+import {CATEGORIES, type BouquetProduct} from '../data/catalog.ts';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
 export const requireAdmin: RequestHandler = (req, res, next) => {
@@ -25,7 +25,7 @@ export function editedProduct(current: BouquetProduct, edit: BouquetProduct): Bo
       !Array.isArray(edit.sizes) || edit.sizes.length !== sizes.length) return null;
   if (!sizes.every((s, i) => edit.sizes[i]?.id === s.id &&
       Number.isSafeInteger(edit.sizes[i].price) && edit.sizes[i].price > 0)) return null;
-  return {...current, image: edit.image, gallery: current.image === edit.image ? current.gallery : [edit.image], name: edit.name.trim(), subtitle: edit.subtitle.trim(), description: edit.description.trim(),
+  return {...current, category: CATEGORIES.some(c => c === edit.category) ? edit.category : current.category, image: edit.image, gallery: current.image === edit.image ? current.gallery : [edit.image], name: edit.name.trim(), subtitle: edit.subtitle.trim(), description: edit.description.trim(),
     palette: edit.palette.map(c => ({name: c.name.trim(), hex: c.hex})),
     sizes: sizes.map((s, i) => ({...s, price: edit.sizes[i].price}))};
 }

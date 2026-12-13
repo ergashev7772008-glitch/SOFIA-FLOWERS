@@ -1,23 +1,12 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# SOFIA FLOWERS
 
-# Run and deploy your AI Studio app
+Next.js vitrinasini va Node.js (Express) API xizmatini ishga tushirish uchun Node.js 24, `npm ci` va `npm run dev` ishlatiladi. Production uchun `npm run build` va `npm start`.
 
-This contains everything you need to run your app locally.
+### Mijoz kabinetini ulash
 
-View your app in AI Studio: https://ai.studio/apps/d3d2a4e1-4fc4-42a7-b987-d9fbb7eebf4e
+Supabase Auth loyihasida Google va Phone provayderlarini yoqing. Google OAuth klientini va SMS yuborish xizmatini sozlang. Google OAuth klientida Supabase ko‘rsatgan callback URL, Supabase redirect ro‘yxatida esa saytning `/?kabinet=1` manzili bo‘lsin. `.env.local` yoki hostingda `NEXT_PUBLIC_SUPABASE_URL` va `NEXT_PUBLIC_SUPABASE_ANON_KEY` (public/anon kalit) qiymatlarini o‘rnating va qayta build qiling.
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Kabinetga kirgan mijoz yetkazilgan buyurtmasidagi chegirmadan keyingi gullar qiymatining 10 foizini ball sifatida ko‘radi. Yetkazish to‘lovi hisobga kirmaydi. Admin buyurtma holatini qayta saqlasa, ball ikki marta qo‘shilmaydi.
 
 ### Hosting va admin panel
 

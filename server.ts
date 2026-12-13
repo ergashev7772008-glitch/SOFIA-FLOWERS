@@ -2,9 +2,7 @@ import {productImage} from './src/server/product-image.ts';
 import 'dotenv/config';
 import express from 'express';
 import fs from 'fs';
-import http from 'http';
 import path from 'path';
-import {fileURLToPath} from 'url';
 import {
   CUSTOM_STEMS,
   CUSTOM_WRAPPINGS,
@@ -25,11 +23,9 @@ const storage = process.env.VERCEL ? cloud : await import('./src/server/db.ts');
 const {clearBotSession, createProductInDb, deleteProductFromDb, getBotSession, getCatalogFromDb, getDbStats, getNextOrderNumber, getOrdersFromDb, getSetting, insertOrderToDb, setBotSession, setSetting, updateOrderStatusInDb, updateProductDiscountInDb, upsertTelegramUser, saveCatalogProduct} = storage;
 
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = process.cwd();
 
 const PORT = Number(process.env.PORT) || 3000;
-const IS_PROD = process.env.NODE_ENV === 'production';
 
 const TELEGRAM_BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 const TELEGRAM_ADMIN_CHAT_ID = (process.env.TELEGRAM_ADMIN_CHAT_ID || '').trim();
@@ -288,7 +284,7 @@ async function handleTelegramUpdate(update: Record<string, unknown>): Promise<vo
 
     if (text.startsWith('/')) {
       await clearBotSession(chatId);
-      const reply = await buildBotReply(text, orders);
+      const reply = await buildBotReply(text, orders.filter(o => o.telegramChatId === chatId));
       await telegramApiCall('sendMessage', {
         chat_id: chatId,
         text: reply.text,
@@ -377,7 +373,7 @@ async function handleTelegramUpdate(update: Record<string, unknown>): Promise<vo
       }
     }
 
-    const reply = await buildBotReply(text, orders);
+    const reply = await buildBotReply(text, orders.filter(o => o.telegramChatId === chatId));
     await telegramApiCall('sendMessage', {
       chat_id: chatId,
       text: reply.text,
@@ -440,7 +436,7 @@ async function handleTelegramUpdate(update: Record<string, unknown>): Promise<vo
       }
     }
 
-    const reply = await buildBotReply(data, orders);
+    const reply = await buildBotReply(data, orders.filter(o => o.telegramChatId === chatId));
     await telegramApiCall('sendMessage', {
       chat_id: chatId,
       text: reply.text,
@@ -497,7 +493,8 @@ async function startTelegramPollingIfConfigured(): Promise<void> {
   void poll();
 }
 
-export async function createAppServer(serverless = false) {
+export async function createAppServer() {
+  const serverless = Boolean(process.env.VERCEL);
   const app = express();
   // All API routes use this wrapper, including remote storage failures.
   function route(handler: express.RequestHandler): express.RequestHandler {
@@ -654,6 +651,28 @@ export async function createAppServer(serverless = false) {
     res.json({orders});
   }));
 
+  async function verifiedAccount(req: express.Request, res: express.Response) {
+    const token = req.get('authorization');
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!token?.startsWith('Bearer ')) {res.sendStatus(401); return null;}
+    if (!url || !key) {res.sendStatus(503); return null;}
+    const result = await fetch(new URL('/auth/v1/user', url), {headers: {authorization: token, apikey: key}});
+    if (!result.ok) {res.sendStatus(result.status >= 500 ? 503 : 401); return null;}
+    const user = await result.json();
+    if (typeof user.id !== 'string' || !user.id) {res.sendStatus(401); return null;}
+    return user.id as string;
+  }
+  app.get('/api/account', route(async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const accountId = await verifiedAccount(req, res);
+    if (!accountId) return;
+    const orders = (await getOrdersFromDb()).filter(order => order.accountId === accountId)
+      .map(({orderNumber, status, subtotal, total}) => ({orderNumber, status, total,
+        points: status === 'Yetkazib berildi' ? Math.floor(subtotal / 10) : 0}));
+    res.json({orders, points: orders.reduce((sum, order) => sum + order.points, 0)});
+  }));
+
   app.post('/api/orders', route(async (req, res) => {
     const body = req.body as Partial<FlowerOrder> & {items?: OrderItemRecord[]};
 
@@ -676,20 +695,19 @@ export async function createAppServer(serverless = false) {
       return;
     }
 
-    const sanitizedItems: OrderItemRecord[] = items
-      .filter((item) => item && item.name && Number(item.quantity) > 0 && Number(item.unitPrice) > 0)
-      .map((item) => ({
-        productId: String(item.productId || 'custom'),
-        name: String(item.name).slice(0, 120),
-        variantLabel: String(item.variantLabel || 'Standart').slice(0, 120),
-        quantity: Math.min(50, Math.max(1, Math.round(Number(item.quantity)))),
-        unitPrice: Math.round(Number(item.unitPrice)),
-        image: item.image ? String(item.image) : undefined,
-      }));
-
-    if (sanitizedItems.length === 0) {
-      res.status(400).json({error: "Savatdagi mahsulot ma'lumotlari noto‘g‘ri."});
-      return;
+    const accountId = req.get('authorization') ? await verifiedAccount(req, res) : undefined;
+    if (accountId === null) return;
+    const catalog = (await getCatalogFromDb()).map(storefrontProduct);
+    const sanitizedItems: OrderItemRecord[] = [];
+    for (const item of items) {
+      const product = catalog.find(p => p.id === item?.productId);
+      const size = product?.sizes.find(s => item.variantLabel === s.label + ' (' + s.stemCount + ')');
+      if (!product || !size || !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 50 || size.price !== item.unitPrice) {
+        res.status(400).json({error: 'Mahsulot narxi yoki miqdori o‘zgargan. Buketni savatga qayta qo‘shing.'});
+        return;
+      }
+      sanitizedItems.push({productId: product.id, name: product.name, image: product.image, variantLabel: item.variantLabel,
+        quantity: item.quantity, unitPrice: size.price});
     }
 
     const subtotal = sanitizedItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
@@ -706,6 +724,7 @@ export async function createAppServer(serverless = false) {
       orderNumber,
       createdAt: new Date().toISOString(),
       status: 'Qabul qilindi',
+      accountId,
       customerName: customerName.slice(0, 80),
       customerPhone: customerPhone.slice(0, 40),
       recipientName: body.recipientName ? String(body.recipientName).trim().slice(0, 80) : undefined,
@@ -848,33 +867,6 @@ export async function createAppServer(serverless = false) {
   app.use('/api', ((err, _req, res, _next) => {
     res.status(503).json({error: 'Saqlash xizmati bilan aloqa yo‘q. Keyinroq qayta urinib ko‘ring.'});
   }) as express.ErrorRequestHandler);
-  if (serverless) return app;
-  const httpServer = http.createServer(app);
-
-  if (!IS_PROD) {
-    const {createServer: createViteServer} = await import('vite');
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        hmr: process.env.DISABLE_HMR === 'true' ? false : {server: httpServer},
-        watch: process.env.DISABLE_HMR === 'true' ? null : undefined,
-      },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', async (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
-  }
-
-  httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`SOFIA FLOWERS serveri http://localhost:${PORT} portida ishga tushdi`);
-    void startTelegramPollingIfConfigured();
-  });
+  if (!process.env.VERCEL) void startTelegramPollingIfConfigured();
   return app;
 }
-
-if (!process.env.VERCEL) void createAppServer();

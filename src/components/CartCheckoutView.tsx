@@ -1,3 +1,4 @@
+import {customerHeaders} from '../customerAuth';
 import {CheckCircle2, Flower2, Minus, Plus, Trash2} from 'lucide-react';
 import {useState, type FormEvent} from 'react';
 import {
@@ -100,7 +101,7 @@ export function CartCheckoutView({
 
       const response = await fetch('/api/orders', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json', ...await customerHeaders()},
         body: JSON.stringify({
           customerName,
           customerPhone,

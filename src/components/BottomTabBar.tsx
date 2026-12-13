@@ -1,4 +1,4 @@
-import {Flower2, ShoppingBag} from 'lucide-react';
+import {Flower2, ShoppingBag, UserRound} from 'lucide-react';
 import type {MiniAppTab} from './MiniAppHeader';
 
 interface BottomTabBarProps {
@@ -23,6 +23,7 @@ export function BottomTabBar({
       label: cartCount > 0 ? `Savat (${cartCount})` : 'Savat',
       icon: ShoppingBag,
     },
+    {id: 'account', label: 'Kabinet', icon: UserRound},
   ];
 
   return (
@@ -30,7 +31,7 @@ export function BottomTabBar({
       aria-label="Mini App menyusi"
       className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#EADFD3] bg-[#FBF8F3]/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
-      <div className="mx-auto grid h-[60px] max-w-5xl grid-cols-2 items-center">
+      <div className="mx-auto grid h-[60px] max-w-5xl grid-cols-3 items-center">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;

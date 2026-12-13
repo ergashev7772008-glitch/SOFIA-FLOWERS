@@ -1,3 +1,4 @@
+import {displayCategory, CATEGORIES} from '../data/catalog';
 import {ImageFile} from './ImageFile';
 import {useState} from 'react';
 import type {BouquetProduct} from '../data/catalog';
@@ -37,6 +38,8 @@ export function ProductEditor({products, auth, onSaved}: {products: BouquetProdu
         <fieldset disabled={busy} className="grid gap-3">
           <label>Buketni tanlang<select value={draft.id} onChange={e => {select(products.find(p => p.id === e.target.value)); setMessage('');}}>
             {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label>Kategoriya<select value={displayCategory(draft)} onChange={e => setDraft({...draft, category: e.target.value as BouquetProduct['category']})}>
+            {CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></label>
           <label>Nomi<input required value={draft.name} onChange={e => setDraft({...draft, name: e.target.value})}/></label>
           <label>Rasm manzili<input required value={draft.image} onChange={e => setDraft({...draft, image:e.target.value})}/></label>
           <ImageFile onChange={image => setDraft({...draft, image})}/>

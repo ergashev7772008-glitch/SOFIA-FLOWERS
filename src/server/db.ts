@@ -1,7 +1,6 @@
 import fs from 'fs';
 import {DatabaseSync} from 'node:sqlite';
 import path from 'path';
-import {fileURLToPath} from 'url';
 import {
   BOUQUET_CATALOG,
   type BouquetProduct,
@@ -10,10 +9,8 @@ import {
   type OrderStatus,
 } from '../data/catalog.ts';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
-const DATA_DIR = path.resolve(__dirname, '..', '..', 'data');
+const DATA_DIR = path.resolve(process.cwd(), 'data');
 export const DB_FILE_PATH = path.join(DATA_DIR, 'sofia_flowers.db');
 
 if (!fs.existsSync(DATA_DIR)) {
@@ -101,6 +98,8 @@ db.exec(`
 `);
 
 function ensureGalleryColumn(): void {
+  const orderCols = db.prepare('PRAGMA table_info(orders)').all() as Array<{name: string}>;
+  if (!orderCols.some(c => c.name === 'account_id')) db.exec('ALTER TABLE orders ADD COLUMN account_id TEXT');
   const cols = db.prepare('PRAGMA table_info(bouquets)').all() as Array<{name: string}>;
   if (!cols.some(c => c.name === 'discount_percent')) db.exec('ALTER TABLE bouquets ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 0');
   if (!cols.some((c) => c.name === 'gallery_json')) {
@@ -261,6 +260,7 @@ export function getOrdersFromDb(): FlowerOrder[] {
     .prepare('SELECT * FROM orders ORDER BY created_at DESC')
     .all() as Array<{
     id: string;
+    account_id: string | null;
     order_number: string;
     created_at: string;
     status: OrderStatus;
@@ -307,6 +307,7 @@ export function getOrdersFromDb(): FlowerOrder[] {
     return {
       id: row.id,
       orderNumber: row.order_number,
+      accountId: row.account_id ?? undefined,
       createdAt: row.created_at,
       status: row.status,
       customerName: row.customer_name,
@@ -345,8 +346,8 @@ export function insertOrderToDb(order: FlowerOrder): void {
       recipient_name, recipient_phone, is_surprise, district, address,
       delivery_slot, delivery_method_id, delivery_method_title, delivery_price,
       payment_method, card_message, telegram_username, telegram_chat_id,
-      subtotal, total
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      account_id, subtotal, total
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const insertItem = db.prepare(`
@@ -377,6 +378,7 @@ export function insertOrderToDb(order: FlowerOrder): void {
       order.cardMessage,
       order.telegramUsername ?? null,
       order.telegramChatId ?? null,
+      order.accountId ?? null,
       order.subtotal,
       order.total
     );
@@ -509,8 +511,8 @@ export function getDbStats() {
 }
 
 export function saveCatalogProduct(p: BouquetProduct, _original: BouquetProduct) {
-  return Boolean(db.prepare('UPDATE bouquets SET image=?, gallery_json=?, name=?, subtitle=?, description=?, palette_json=?, sizes_json=? WHERE id=?')
-    .run(p.image, JSON.stringify(p.gallery || [p.image]), p.name, p.subtitle, p.description, JSON.stringify(p.palette), JSON.stringify(p.sizes), p.id).changes);
+  return Boolean(db.prepare('UPDATE bouquets SET category=?, image=?, gallery_json=?, name=?, subtitle=?, description=?, palette_json=?, sizes_json=? WHERE id=?')
+    .run(p.category, p.image, JSON.stringify(p.gallery || [p.image]), p.name, p.subtitle, p.description, JSON.stringify(p.palette), JSON.stringify(p.sizes), p.id).changes);
 }
 
 db.exec('BEGIN');

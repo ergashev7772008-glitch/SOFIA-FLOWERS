@@ -1,5 +1,7 @@
+import type {TelegramWebAppUser} from './types/telegram';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import pinterestBackdrop from './assets/images/pinterest_backdrop.jpg';
+import {Account} from './components/Account';
 import {AdminPanel} from './components/AdminPanel';
 import {BottomTabBar} from './components/BottomTabBar';
 import {CartCheckoutView, type CartItem} from './components/CartCheckoutView';
@@ -25,7 +27,11 @@ export default function App() {
   const [orders, setOrders] = useState<FlowerOrder[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
 
-  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  const [tgUser, setTgUser] = useState<TelegramWebAppUser>();
+  useEffect(() => {
+    setTgUser(window.Telegram?.WebApp?.initDataUnsafe?.user);
+    if (new URLSearchParams(window.location.search).has('kabinet')) setActiveTab('account');
+  }, []);
 
   useEffect(() => {
     const webApp = window.Telegram?.WebApp;
@@ -198,7 +204,7 @@ export default function App() {
         aria-hidden="true"
       >
         <img
-          src={pinterestBackdrop}
+          src={pinterestBackdrop.src}
           alt=""
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover object-center opacity-100"
@@ -222,6 +228,7 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'account' && <Account/>}
           {activeTab === 'admin' && (
             <AdminPanel auth={auth} onUnlock={setAuth}
               products={products}

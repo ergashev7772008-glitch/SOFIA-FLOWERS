@@ -74,7 +74,7 @@ export function AdminPanel({
 
   // Add product form state
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<string>(CATEGORIES[1] || 'Atirgullar');
+  const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const [subtitle, setSubtitle] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
@@ -425,7 +425,7 @@ export function AdminPanel({
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full rounded-xl border border-[#EADFD3] bg-white px-3.5 py-2.5 text-sm text-[#241C19] focus:border-[#DF1B62] focus:outline-none"
                 >
-                  {CATEGORIES.filter((c) => c !== 'Barchasi').map((cat) => (
+                  {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>
