@@ -10,3 +10,11 @@ export async function customerHeaders(): Promise<Record<string, string>> {
   const token = session?.data.session?.access_token;
   return token ? {Authorization: 'Bearer ' + token} : {};
 }
+
+export async function phoneSignInEnabled(signal: AbortSignal) {
+  if (!url || !key) return false;
+  const response = await fetch(new URL('/auth/v1/settings', url), {
+    headers: {apikey: key}, cache: 'no-store', signal
+  });
+  return response.ok && (await response.json()).external?.phone === true;
+}

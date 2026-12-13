@@ -1,22 +1,45 @@
+import {Flower2, LogOut, ShoppingBag, ArrowRight, Smartphone} from 'lucide-react';
+import bouquet from '../assets/images/bouquet_velvet_roses_1796546181970.jpg';
 import {useEffect, useState} from 'react';
 import type {User} from '@supabase/supabase-js';
-import {customerAuth as auth, customerHeaders} from '../customerAuth';
+import {customerAuth as auth, customerHeaders, phoneSignInEnabled} from '../customerAuth';
 import {formatSom} from '../data/catalog';
 
 interface Summary {
   points: number;
   orders: {orderNumber: string; status: string; total: number; points: number}[];
 }
-export function Account() {
+const pointsText = (value: number) => value.toLocaleString('uz-UZ');
+const press =
+  'cursor-pointer transition motion-safe:hover:-translate-y-0.5 active:scale-[.98] disabled:cursor-wait disabled:opacity-60';
+export function Account({onShop}: {onShop: () => void}) {
   const [user, setUser] = useState<User | null>(null);
   const [phone, setPhone] = useState('+998');
+  const [phoneEnabled, setPhoneEnabled] = useState(false);
+  useEffect(() => {
+    if (user) return;
+    const controller = new AbortController();
+    phoneSignInEnabled(controller.signal)
+      .then(setPhoneEnabled)
+      .catch(() => {
+        if (!controller.signal.aborted) setPhoneEnabled(false);
+      });
+    return () => controller.abort();
+  }, [user]);
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
   useEffect(() => {
-    const listener = auth?.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    const listener = auth?.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      if (session) {
+        setSent(false);
+        setCode('');
+        setMessage('');
+      }
+    });
     return () => listener?.data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
@@ -25,50 +48,251 @@ export function Account() {
     if (!user) return;
     async function refresh() {
       try {
-        const response = await fetch('/api/account', {headers: await customerHeaders(), cache:'no-store'});
+        const response = await fetch('/api/account', {headers: await customerHeaders(), cache: 'no-store'});
         if (!response.ok) throw new Error('Kabinet yuklanmadi. Qayta urinib ko‘ring.');
         const data: Summary = await response.json();
-        if (mounted) {setSummary(data); setMessage('');}
-      } catch (e) {if (mounted) setMessage((e as Error).message);}
+        if (mounted) {
+          setSummary(data);
+          setMessage('');
+        }
+      } catch (e) {
+        if (mounted) setMessage((e as Error).message);
+      }
     }
     void refresh();
     const timer = setInterval(refresh, 15000);
-    return () => {mounted = false; clearInterval(timer);};
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
   }, [user]);
+  const name = user?.user_metadata?.full_name;
+  const contact = user?.email || user?.phone;
   async function run(action: () => Promise<void>) {
-    setBusy(true); setMessage('');
-    try {await action();} catch (e) {setMessage((e as Error).message);}
-    finally {setBusy(false);}
+    setBusy(true);
+    setMessage('');
+    try {
+      await action();
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
-  return <section className="taste-surface mx-auto my-6 max-w-lg rounded-2xl p-6">
-    <h1 className="font-display text-3xl">Shaxsiy kabinet</h1>
-    <p className="my-3 text-sm">Kabinet orqali berilgan buyurtma yetkazilgach, gullar qiymatining 10% i ball bo‘lib yig‘iladi.</p>
-    {user ? <>
-      <p>{user.email || user.phone}</p>
-      {summary && <><p className="my-4 text-2xl font-semibold">{summary.points.toLocaleString()} ball</p>
-        <h2 className="font-bold">Buyurtmalarim</h2>
-        {summary.orders.length === 0 && <p>Hali buyurtma yo‘q.</p>}
-        {summary.orders.map(o => <p className="border-b py-3" key={o.orderNumber}>{o.orderNumber} · {o.status}<br/>{formatSom(o.total)} · +{o.points} ball</p>)}</>}
-      <button disabled={busy} className="mt-4 underline" onClick={() => run(async () => {const {error} = await auth!.signOut(); if (error) throw error; setSent(false); setCode('');})}>Chiqish</button>
-    </> : !auth ? <p>Kabinetga kirish xizmati hali ulanmagan.</p> :
-      <fieldset disabled={busy} className="grid gap-3">
-        <button className="rounded-xl border bg-white p-3" onClick={() => run(async () => {
-          const {error} = await auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + '/?kabinet=1'}});
-          if (error) throw error;
-        })}>Google orqali kirish</button>
-        <form className="grid gap-3" onSubmit={e => {e.preventDefault(); void run(async () => {
-          const number = phone.replace(/[\s()-]/g, '');
-          if (!/^\+[1-9]\d{7,14}$/.test(number)) throw new Error('Raqamni mamlakat kodi bilan kiriting.');
-          const {error} = sent ? await auth.verifyOtp({phone:number, token:code, type:'sms'}) : await auth.signInWithOtp({phone:number});
-          if (error) throw error;
-          if (!sent) {setSent(true); setMessage('SMS orqali yuborilgan kodni kiriting.');}
-        });}}>
-          <label>Telefon raqami<input type="tel" required readOnly={sent} autoComplete="tel" className="block w-full rounded-xl border p-3" value={phone} onChange={e => setPhone(e.target.value)}/></label>
-          {sent && <label>SMS kodi<input required autoComplete="one-time-code" inputMode="numeric" className="block w-full rounded-xl border p-3" value={code} onChange={e => setCode(e.target.value)}/></label>}
-          <button className="rounded-xl bg-[#DF1B62] p-3 text-white">{sent ? 'Kodni tasdiqlash' : 'SMS kod olish'}</button>
-          {sent && <button type="button" onClick={() => {setSent(false);setCode('');}}>Raqamni o‘zgartirish yoki yangi kod olish</button>}
-        </form>
-      </fieldset>}
-    <p role="status" className="mt-3 text-sm">{message}</p>
-  </section>;
+  return (
+    <section className="mx-auto max-w-2xl px-3 py-5 sm:py-9">
+      <div className="taste-surface overflow-hidden rounded-[28px]">
+        <div className="flex items-center justify-between gap-3 p-5 sm:px-8">
+          <div className="min-w-0">
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Shaxsiy kabinet</h1>
+            {user && (
+              <p className="mt-1 break-words text-sm text-taupe">
+                {typeof name === 'string' && name && <strong>{name} · </strong>}
+                {contact}
+              </p>
+            )}
+          </div>
+          {user && (
+            <button
+              className={press + ' flex shrink-0 items-center gap-1.5 py-3 text-sm text-taupe hover:text-ink'}
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  const {error} = await auth!.signOut();
+                  if (error) throw error;
+                  setMessage('');
+                  setPhone('+998');
+                })
+              }
+            >
+              <LogOut size={16} />
+              Chiqish
+            </button>
+          )}
+        </div>
+        <div className="sf-points group relative isolate mx-3 overflow-hidden rounded-[21px] bg-[#491325] text-white sm:mx-5">
+          <img
+            src={typeof bouquet === 'string' ? bouquet : bouquet.src}
+            alt=""
+            className="absolute inset-y-0 right-0 -z-20 h-full w-[56%] object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.03]"
+          />
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#491325_44%,rgba(73,19,37,.9)_54%,transparent_95%)]" />
+          <div className="p-5 sm:p-8">
+            <div className="flex items-center gap-2 text-sm font-semibold text-rose-100">
+              <Flower2 size={19} />
+              {user ? 'Ballarim' : 'Sodiqlik dasturi'}
+            </div>
+            <div className="my-4 flex flex-wrap items-baseline gap-2 font-display font-semibold leading-none tabular-nums drop-shadow-md">
+              <span
+                className={
+                  summary && summary.points >= 1000000 ? 'text-4xl sm:text-6xl' : 'text-5xl sm:text-7xl'
+                }
+              >
+                {user ? (summary ? pointsText(summary.points) : '—') : '10%'}
+              </span>
+              <span className="text-2xl">{user ? 'ball' : 'bonus'}</span>
+            </div>
+            <p className="max-w-[61%] text-[13px] leading-5 text-rose-50 sm:text-sm">
+              {user
+                ? 'Buyurtma yetkazilgach, gullar qiymatining 10 foizi ball bo‘lib qo‘shiladi.'
+                : 'Kabinet orqali buyurtma bering. Gullar yetkazilgach, ball yig‘asiz.'}
+            </p>
+          </div>
+        </div>
+        <div className="p-5 sm:p-8">
+          {user ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-2xl font-semibold sm:text-3xl">Buyurtmalarim</h2>
+                {summary && <span className="text-sm text-taupe">{summary.orders.length} ta</span>}
+              </div>
+              {!summary && !message && (
+                <p role="status" className="mt-4 motion-safe:animate-pulse">
+                  Ballar va buyurtmalar yuklanmoqda…
+                </p>
+              )}
+              {summary?.orders.length === 0 && (
+                <div className="mt-5 border-t border-pearl-border pt-5">
+                  <p className="text-sm text-taupe">Hali buyurtma yo‘q.</p>
+                  <button
+                    onClick={onShop}
+                    className={
+                      press +
+                      ' mt-4 flex items-center gap-2 rounded-full bg-[#aa1649] px-5 py-3 text-sm font-semibold text-white'
+                    }
+                  >
+                    Gullarni tanlash <ArrowRight size={16} />
+                  </button>
+                </div>
+              )}
+              <ul className="mt-2 divide-y divide-pearl-border">
+                {summary?.orders.map((o) => (
+                  <li
+                    key={o.orderNumber}
+                    className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm tabular-nums"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <ShoppingBag className="hidden text-[#a2184a] sm:block" size={19} />
+                      <div className="min-w-0">
+                        <strong className="break-all">{o.orderNumber}</strong>
+                        <p className="mt-1 text-xs text-taupe">{o.status}</p>
+                      </div>
+                    </div>
+                    <div className="ml-auto text-right">
+                      <p className="font-medium">{formatSom(o.total)}</p>
+                      {o.points > 0 && (
+                        <p className="mt-1 inline-block rounded-full bg-[#f9dfe7] px-2.5 py-1 text-xs font-bold text-[#92133e]">
+                          +{pointsText(o.points)} ball
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : !auth ? (
+            <p>Kabinetga kirish xizmati hali ulanmagan.</p>
+          ) : (
+            <fieldset disabled={busy} className="grid gap-3">
+              <button
+                className={
+                  press +
+                  ' flex items-center justify-center gap-3 rounded-xl bg-ink p-3.5 font-semibold text-white'
+                }
+                onClick={() =>
+                  run(async () => {
+                    const {error} = await auth.signInWithOAuth({
+                      provider: 'google',
+                      options: {redirectTo: location.origin + '/?kabinet=1'},
+                    });
+                    if (error) throw error;
+                  })
+                }
+              >
+                <img alt="" src="/google-signin.png" className="size-6 rounded-full bg-white p-0.5" />
+                Google orqali kirish
+              </button>
+              {phoneEnabled && (
+                <>
+                  <div className="my-2 flex items-center gap-3 text-xs text-taupe">
+                    <hr className="grow border-pearl-border" />
+                    yoki
+                    <hr className="grow border-pearl-border" />
+                  </div>
+                  <form
+                    className="grid gap-3 text-sm font-medium"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void run(async () => {
+                        const number = phone.replace(/[\s()-]/g, '');
+                        if (!/^\+[1-9]\d{7,14}$/.test(number))
+                          throw new Error('Raqamni mamlakat kodi bilan kiriting.');
+                        const {error} = sent
+                          ? await auth.verifyOtp({phone: number, token: code, type: 'sms'})
+                          : await auth.signInWithOtp({phone: number});
+                        if (error) throw error;
+                        if (!sent) {
+                          setSent(true);
+                          setMessage('SMS orqali yuborilgan kodni kiriting.');
+                        }
+                      });
+                    }}
+                  >
+                    <label>
+                      Telefon raqami
+                      <input
+                        type="tel"
+                        required
+                        readOnly={sent}
+                        autoComplete="tel"
+                        className="mt-2 block w-full rounded-xl border border-pearl-border bg-white p-3 text-base focus:outline-hotpink"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                      />
+                    </label>
+                    {sent && (
+                      <label>
+                        SMS kodi
+                        <input
+                          required
+                          autoComplete="one-time-code"
+                          inputMode="numeric"
+                          className="mt-2 block w-full rounded-xl border border-pearl-border bg-white p-3 text-base focus:outline-hotpink"
+                          value={code}
+                          onChange={(e) => setCode(e.target.value)}
+                        />
+                      </label>
+                    )}
+                    <button
+                      className={
+                        press +
+                        ' flex items-center justify-center gap-2 rounded-xl bg-[#af164d] p-3.5 text-base font-semibold text-white'
+                      }
+                    >
+                      <Smartphone size={17} />
+                      {sent ? 'Kodni tasdiqlash' : 'SMS kod olish'}
+                    </button>
+                    {sent && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSent(false);
+                          setCode('');
+                        }}
+                      >
+                        Raqamni o‘zgartirish yoki yangi kod olish
+                      </button>
+                    )}
+                  </form>
+                </>
+              )}
+            </fieldset>
+          )}
+          <p role="status" className="mt-3 text-sm empty:hidden">
+            {message}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
 }

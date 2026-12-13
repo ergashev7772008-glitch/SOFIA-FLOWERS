@@ -228,7 +228,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'account' && <Account/>}
+          {activeTab === 'account' && <Account onShop={() => handleSelectTab('catalog')}/>}
           {activeTab === 'admin' && (
             <AdminPanel auth={auth} onUnlock={setAuth}
               products={products}

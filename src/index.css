@@ -125,3 +125,11 @@
 .admin-editor form :is(input, select, textarea) { border: 1px solid #b6a497; background: white; border-radius: .5rem; padding: .5rem; min-width: 0; }
 .admin-editor form input[type=color] { height: 2.5rem; padding: .2rem; }
 .admin-editor form button { background: #b41b55; color: white; padding: .65rem 1rem; border-radius: .6rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sf-points { animation: sf-arrive 380ms var(--ease-enter); }
+  @keyframes sf-arrive {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
