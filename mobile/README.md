@@ -1,6 +1,6 @@
 # SOFIA FLOWERS • mobil do‘kon
 
-Flutter 3.50.3 va Dart 3.14.3. Android paketi `uz.sofiaflowers.sofia_flowers`. Kod Android va iOS uchun. iOS yig‘ilmagan.
+Flutter 3.50.3 va Dart 3.14.3. Android paketi `uz.sofiaflowers.sofia_flowers`. Kod Android va iOS uchun. iOS uchun imzolash sozlamalari quyida.
 
 ## Ishga tushirish
 
@@ -44,6 +44,14 @@ flutter build apk --release
 flutter build apk --release --target-platform android-arm64
 ```
 
-Birinchi buyruq umumiy APK, ikkinchisi ARM64 uchun. Natija build/app/outputs/flutter-apk/app-release.apk. Hozirgi Android shabloni mahalliy sinov kaliti bilan imzolaydi. Google Play uchun alohida release kaliti kerak.
+Birinchi buyruq umumiy APK, ikkinchisi ARM64 uchun. Natija build/app/outputs/flutter-apk/app-release.apk. Imzolash uchun quyidagi bo‘limni ko‘ring.
 
 Modellar o‘zgarsa `dart run build_runner build` bajaring.
+
+## Do‘kon uchun imzolash
+
+Android release sozlamasi android/key.properties ichidan storeFile, storePassword, keyAlias va keyPassword qiymatlarini oladi. storeFile uchun yuklash kalitining to‘liq lokal yo‘lini yozing. Faylni Git’ga yubormang. Kalit yo‘q bo‘lsa release imzolanmaydi. Faqat sinov APK uchun SOFIA_TEST_APK=1 flutter build apk --release ishlating. Google Play paketi uchun flutter build appbundle --release ishlating. Imzolangan paketni joylashdan oldin jarsigner -verify bilan tekshiring.
+
+iOS uchun macOS’da ios/Runner.xcworkspace ni ochib, Runner target ichida Signing & Capabilities orqali vakolatli Apple jamoasini tanlang. Bundle ID uz.sofiaflowers.sofiaFlowers. Xcode 26 yoki yangirog‘i bilan bash tool/archive_ios.sh buyrug‘i build/ios/ipa ichida imzolangan arxiv tayyorlaydi. Build raqamini BUILD_NUMBER orqali belgilash mumkin. Skript o‘zi do‘konga yuklamaydi.
+
+Do‘kon tavsifi va nashrga tayyorgarlik uchun docs/store.md faylini ko‘ring.
