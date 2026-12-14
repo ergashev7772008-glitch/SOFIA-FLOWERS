@@ -13,3 +13,12 @@ firebase.json
 *.keystore
 key.properties
 .kotlin/
+Sofia-Simulator.zip
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*.pem
+*.aab
+*.ipa
+*.apk
