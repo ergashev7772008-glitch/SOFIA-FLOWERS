@@ -1,6 +1,6 @@
 import {matchesSearch} from '../data/search';
 import {Check, Flower2, Minus, Plus, Search, X} from 'lucide-react';
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import exclamationMascot from '../assets/images/exclamation_3d_mascot_1796551093281.jpg';
 import {
   CATEGORIES, displayCategory,
@@ -23,7 +23,8 @@ export function CatalogSection({
 }: CatalogSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<BouquetCategory>('Bugungi vitrina');
   const [searchQuery, setSearchQuery] = useState('');
-  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [failedImage, setFailedImage] = useState('');
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeProduct = products.find(p => p.id === activeId);
@@ -39,6 +40,7 @@ export function CatalogSection({
 
   const openModal = (product: BouquetProduct) => {
     const currentSize = product.sizes[0];
+    setFailedImage('');
     setActiveId(product.id);
     setModalSizeId(currentSize.id);
     setModalQty(1);
@@ -48,6 +50,20 @@ export function CatalogSection({
   const activeModalSize = activeProduct
     ? activeProduct.sizes.find((s) => s.id === modalSizeId) || activeProduct.sizes[0]
     : null;
+
+  const isOpen = Boolean(activeProduct && activeModalSize);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!isOpen || !node) return;
+    const root = document.documentElement;
+    const oldOverflow = root.style.overflow;
+    root.style.overflow = 'hidden';
+    node.showModal();
+    return () => {
+      node.close();
+      root.style.overflow = oldOverflow;
+    };
+  }, [isOpen]);
 
   return (
     <section className="taste-enter mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-8">
@@ -169,26 +185,30 @@ export function CatalogSection({
       </div>
 
       {activeProduct && activeModalSize && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#241C19]/45 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={dialog}
+          className="sf-bouquet"
           aria-labelledby="pdp-title"
-          onClick={() => setActiveId(null)}
+          onCancel={() => setActiveId(null)}
+          onClick={event => { if (event.target === event.currentTarget) setActiveId(null); }}
         >
-          <div
-            className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl border border-[#EADFD3] bg-[#FBF8F3] sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <button type="button" className="sf-close" onClick={() => setActiveId(null)} aria-label="Oynani yopish">
+            <X className="h-5 w-5" />
+          </button>
+          <div className="sf-bouquet-scroll">
             <div className="grid grid-cols-1 md:grid-cols-12">
               <div className="flex flex-col bg-[#F4EDE4] md:col-span-6">
-                {!brokenImages[activeProduct.id] ? (
+                {failedImage !== (modalImage || activeProduct.image) ? (
                   <img
                     src={modalImage || activeProduct.image}
                     alt={activeProduct.name}
-                    onError={() => setBrokenImages(prev => ({...prev, [activeProduct.id]: true}))}
+                    key={modalImage || activeProduct.image}
+                    onError={() => {
+                      if (modalImage && modalImage !== activeProduct.image) setModalImage(activeProduct.image);
+                      else setFailedImage(activeProduct.image);
+                    }}
                     referrerPolicy="no-referrer"
-                    className="h-72 w-full flex-1 object-cover md:min-h-[320px]"
+                    className="sf-main-photo"
                   />
                 ) : (
                   <div className="flex h-64 w-full flex-1 items-center justify-center md:h-full">
@@ -204,7 +224,7 @@ export function CatalogSection({
                         <button
                           key={imgUrl}
                           type="button"
-                          onClick={() => setModalImage(imgUrl)}
+                          onClick={() => { setFailedImage(''); setModalImage(imgUrl); }}
                           aria-label={`${activeProduct.name} ${idx + 1}-rasm`}
                           className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${
                             activeThumb ? 'border-[#DF1B62]' : 'border-[#EADFD3] opacity-75 hover:opacity-100'
@@ -223,8 +243,8 @@ export function CatalogSection({
                 )}
               </div>
 
-              <div className="flex flex-col p-6 md:col-span-6">
-                <div className="flex items-start justify-between gap-4">
+              <div className="flex min-w-0 flex-col p-4 sm:p-6 md:col-span-6">
+                <div className="flex items-start justify-between gap-4 md:pr-10">
                   <div>
                     <p className="text-xs text-[#D95204] font-medium">
                       {activeProduct.category} · {activeProduct.deliveryTime}
@@ -236,14 +256,7 @@ export function CatalogSection({
                       {activeProduct.name}
                     </h3>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveId(null)}
-                    aria-label="Oynani yopish"
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#6E5E56] hover:bg-[#F4EDE4] hover:text-[#241C19]"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
+
                 </div>
 
                 <p className="mt-3 text-sm leading-relaxed text-[#6E5E56]">
@@ -276,7 +289,7 @@ export function CatalogSection({
                           key={size.id}
                           type="button"
                           onClick={() => setModalSizeId(size.id)}
-                          className={`flex min-h-[44px] items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
+                          className={`sf-option flex min-h-[44px] items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
                             isSelected
                               ? 'border-[#DF1B62] bg-[#FCE7EF]/60 text-[#241C19]'
                               : 'border-[#EADFD3] bg-[#F4EDE4]/60 text-[#6E5E56] hover:bg-white'
@@ -313,7 +326,7 @@ export function CatalogSection({
                   </div>
                 </div>
 
-                <div className="mt-6 flex items-center gap-3 border-t border-[#EADFD3] pt-5">
+                <div className="sf-purchase mt-6 flex items-center gap-3 border-t border-[#EADFD3] pt-5">
                   <div className="flex items-center rounded-xl border border-[#EADFD3] bg-white">
                     <button
                       type="button"
@@ -352,7 +365,7 @@ export function CatalogSection({
               </div>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </section>
   );

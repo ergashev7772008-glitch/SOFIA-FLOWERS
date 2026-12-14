@@ -10,7 +10,9 @@ export default function Home() {
       });
     }
   }, []);
-  return <><Head><title>SOFIA FLOWERS · Gullar va buketlar</title>
+  return <><Head>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+    <title>SOFIA FLOWERS · Gullar va buketlar</title>
     <meta name="description" content="Bugungi vitrinadan buket tanlang va Toshkent bo‘ylab yetkazib berishga buyurtma bering."/>
     <link rel="manifest" href="/sofia.webmanifest"/>
     <link rel="apple-touch-icon" sizes="180x180" href="/sofia-180.png"/>

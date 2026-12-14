@@ -20,7 +20,7 @@ export function BottomTabBar({
     {id: 'catalog', label: 'Katalog', icon: Flower2},
     {
       id: 'cart',
-      label: cartCount > 0 ? `Savat (${cartCount})` : 'Savat',
+      label: cartCount > 0 ? `Savat (${cartCount > 99 ? '99+' : cartCount})` : 'Savat',
       icon: ShoppingBag,
     },
     {id: 'account', label: 'Kabinet', icon: UserRound},
@@ -29,9 +29,9 @@ export function BottomTabBar({
   return (
     <nav
       aria-label="Mini App menyusi"
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#EADFD3] bg-[#FBF8F3]/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      className="sf-tabs fixed bottom-0 left-0 right-0 z-40 border-t border-[#EADFD3] bg-[#FBF8F3]/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
-      <div className="mx-auto grid h-[60px] max-w-5xl grid-cols-3 items-center">
+      <div className="mx-auto grid h-[64px] max-w-5xl grid-cols-3 items-center">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -41,7 +41,7 @@ export function BottomTabBar({
               type="button"
               onClick={() => onSelectTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex min-h-[48px] flex-col items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DF1B62] ${
+              className={`relative flex min-h-[56px] touch-manipulation flex-col items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DF1B62] ${
                 isActive ? 'text-[#DF1B62]' : 'text-[#6E5E56] hover:text-[#241C19]'
               }`}
             >
@@ -52,7 +52,7 @@ export function BottomTabBar({
                 />
               )}
               <Icon className="h-5 w-5" strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />
-              <span className="mt-1 text-[11px] font-medium tracking-tight whitespace-nowrap">
+              <span className="mt-1 text-[12px] font-medium tracking-tight whitespace-nowrap">
                 {tab.label}
               </span>
             </button>
