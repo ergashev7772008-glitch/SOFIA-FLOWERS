@@ -1,0 +1,28 @@
+<!doctype html><html lang="uz"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOFIA FLOWERS</title>
+<style>
+body{margin:32px auto;padding:0 20px;max-width:960px;background:#fbf8f3;color:#241c19;font:16px/1.5 system-ui}h1{font:30px Georgia;letter-spacing:2px}a{display:inline-block;padding:12px 20px;background:#a41549;color:white;border-radius:32px;text-decoration:none}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:20px;margin:28px auto}img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px}article{overflow-wrap:anywhere}
+</style>
+<h1>SOFIA FLOWERS</h1>
+<p>Internet aloqasi yo‘q. Saqlangan katalogni ko‘rishingiz mumkin. Buyurtma berish uchun internetga ulaning.</p>
+<a href="/">Qayta ulanish</a><main></main>
+<script>
+(async()=>{
+ const cache=await caches.open('sofia-public-v1');
+ const response=await cache.match('/api/products');
+ if(!response)return;
+ for(const p of (await response.json()).catalog){
+   const card=document.createElement('article');
+   const image=new Image();
+   image.alt='';
+   image.onerror=()=>image.remove();
+   if(/^\/assets\/aistudio\/|^data:image\/(jpeg|png|webp);base64,/.test(p.image)){
+     image.src=p.image;
+     card.append(image);
+   }
+   card.append(document.createTextNode(p.name));
+   document.querySelector('main').append(card);
+ }
+})().catch(()=>{});
+</script></html>
