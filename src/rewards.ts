@@ -1,4 +1,7 @@
-export const limit = 25000;
+export const limit = 25;
+export function flightPoints(score:number) {
+  return Math.min(limit, Math.floor(score / 4));
+}
 export const period = 15 * 86400000;
 export type Rewards = {game:number; instagram?:boolean; telegram?:boolean;
   linked?:Partial<Record<'instagram'|'telegram',string>>;
@@ -14,9 +17,10 @@ export function readRewards(raw:string|null, now=Date.now()):Rewards {
   return r;
 }
 export function award(r:Rewards, score:number, now=Date.now()) {
-  if (score<=0 || (r.resetAt||0)>now) return;
+  const points=flightPoints(score);
+  if (points<=0 || (r.resetAt||0)>now) return;
   r.resetAt=now+period;
-  r.periodPoints=Math.min(limit,score*1000);
+  r.periodPoints=points;
   r.game+=r.periodPoints;
 }
 export function available(r:Rewards) {

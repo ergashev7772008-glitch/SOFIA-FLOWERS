@@ -1,4 +1,4 @@
-import {limit} from '../rewards';
+import {limit,flightPoints} from '../rewards';
 import {useEffect,useRef,useState} from 'react';
 import {Instagram,Send,X} from 'lucide-react';
 import {customerHeaders,customerAuth} from '../customerAuth';
@@ -63,7 +63,7 @@ export function Promo({login}:{login:()=>void}) {
       set(result);
       if(action==='start') {summary(null);play(result.run!);}
       else {
-        say(result.added?'+'+number(result.added)+' ball kartochkangizga qo‘shildi!':action==='finish' && result.resetAt?'Rekord uchun parvoz. Bu davr bonusi allaqachon olingan.':'Yana urinib ko‘ring.');
+        say(result.added?'+'+number(result.added)+' ball kartochkangizga qo‘shildi!':action==='finish' && result.resetAt?'Rekord uchun parvoz. Bu davr bonusi allaqachon olingan.':action==='finish'?'1 ball uchun kamida 4 ta to‘siqdan o‘ting.':'Yana urinib ko‘ring.');
         window.dispatchEvent(new Event('refresh-points'));
       }
     } catch (e) {
@@ -82,7 +82,7 @@ export function Promo({login}:{login:()=>void}) {
       record(high);void submit('finish',{run:run.id,frames,taps});}}/>:
     round!==null?<div className="text-center p-6 bg-gradient-to-b from-rose-100 to-orange-50">
       <p className="text-xs tracking-widest">GULZOR PARVOZI</p>
-      <h2 className="text-3xl font-serif my-4">{round>=25?'Mukammal parvoz!':'Parvoz yakunlandi'}</h2>
+      <h2 className="text-3xl font-serif my-4">{round>=100?'Mukammal parvoz!':'Parvoz yakunlandi'}</h2>
       <div className="text-5xl font-bold">{round}</div>
       <p className="mt-2">To‘siqlar · Rekord {best}</p>
       <p className="my-4 text-sm" role="status">{busy?'Kuting…':msg}</p>
@@ -141,7 +141,7 @@ export function Promo({login}:{login:()=>void}) {
       {!status?.ig && !status?.bot && <p className="text-xs mb-3">Obuna bonuslari tekshiruv yoqilgach beriladi.</p>}
       <div className="rounded-2xl bg-[#f7e6e8] py-4 px-3 mb-3">
         <h3 className="font-serif text-2xl">🐦 Gulzor parvozi</h3>
-        <p className="text-sm my-2">Cheksiz o‘ynang. Har 15 kunda birinchi natijali parvoz uchun har bir to‘siqqa 1 000 ball, jami 25 000 ballgacha beriladi.</p>
+        <p className="text-sm my-2">Har 4 ta to‘siq uchun 1 ball. 100 ta to‘siqdan keyin faqat rekord oshadi. Har 15 kunda kamida 4 ta to‘siqdan o‘tgan birinchi parvoz uchun 25 ballgacha beriladi.</p>
         {status && <><p className="text-sm mb-2">{status.resetAt?'Kartochkaga yozildi · '+number(status.periodPoints)+' ball':'Bonus ochiq'}</p>
           {!!status.resetAt && <p className="text-xs mb-3">Keyingi bonus · {new Date(status.resetAt).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>}
           <button className={primary} disabled={busy} onClick={()=>submit('start')}>O‘ynash</button></>}
@@ -219,7 +219,7 @@ function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:
       ctx.fillStyle='white';ctx.font='bold 12px sans-serif';
       ctx.fillText(level+'-bosqich',56,26);
       ctx.fillText(score+' ta',152,26);
-      ctx.fillStyle='#ffdf90';ctx.fillText(remaining?'+'+number(Math.min(remaining,score*1000))+' ball':'Rekord',254,26);
+      ctx.fillStyle='#ffdf90';ctx.fillText(remaining?'+'+number(flightPoints(score))+' ball':'Rekord',254,26);
       if(!frame){
         ctx.fillStyle='#183f43ee';ctx.beginPath();ctx.roundRect(51,240,218,44,22);ctx.fill();
         ctx.fillStyle='white';ctx.font='bold 16px sans-serif';ctx.fillText('Uchish uchun bosing',160,262);
@@ -230,7 +230,7 @@ function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:
       while(game.state.frame<target&&!game.state.over)game.step(taps.at(-1)===game.state.frame);
       draw();
       if(game.state.over){
-        ctx.fillStyle=game.state.over && game.state.score<25?'#d3264733':'#fff2ae55';
+        ctx.fillStyle=game.state.over && game.state.score<100?'#d3264733':'#fff2ae55';
         ctx.fillRect(0,0,320,380);
         window.setTimeout(end,320);
       }else raf=requestAnimationFrame(tick);
