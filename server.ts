@@ -764,7 +764,7 @@ export async function createAppServer() {
   }));
 
   app.post('/api/orders', route(async (req, res) => {
-    const body = req.body as Partial<FlowerOrder> & {items?: OrderItemRecord[]};
+    const body = req.body as Partial<FlowerOrder> & {socialDiscount?: number; items?: OrderItemRecord[]};
 
     const customerName = String(body.customerName || '').trim();
     const customerPhone = String(body.customerPhone || '').trim();
