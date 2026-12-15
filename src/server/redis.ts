@@ -72,3 +72,8 @@ export async function clearBotSession(id: number) { await command('HDEL', key('s
 export async function getDbStats() {
   return {engine: 'Redis', connected: configured, bouquetsCount: (await getCatalogFromDb()).length};
 }
+
+export async function saveRewards(field: string, previous: string | null, next: string) {
+  const script = "if (redis.call('HGET',KEYS[1],ARGV[1]) or '') ~= ARGV[2] then return 0 end redis.call('HSET',KEYS[1],ARGV[1],ARGV[3]) return 1";
+  return await command<number>('EVAL', script, 1, key('settings'), field, previous ?? '', next) === 1;
+}

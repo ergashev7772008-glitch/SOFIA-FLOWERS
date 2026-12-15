@@ -1,3 +1,4 @@
+import {replay} from './src/flight.ts';
 import {productImage} from './src/server/product-image.ts';
 import 'dotenv/config';
 import express from 'express';
@@ -14,7 +15,7 @@ import {
   type OrderItemRecord,
   type OrderStatus,
 } from './src/data/catalog.ts';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHmac,timingSafeEqual} from 'node:crypto';
 import {requireAdmin, editedProduct} from './src/server/admin.ts';
 import * as redis from './src/server/redis.ts';
 import * as blob from './src/server/blob.ts';
@@ -263,6 +264,11 @@ async function sendTelegramPhoto(
 }
 
 async function handleTelegramUpdate(update: Record<string, unknown>): Promise<void> {
+  const incoming = update.message as {chat?:{type:string;id:number};text?:string};
+  if (incoming?.chat?.type==='private' && /^SF[0-9a-f]{16}$/.test(incoming.text?.trim()||'')) {
+    await setSetting('telegram-'+incoming.text!.trim(),String(incoming.chat.id));
+    return;
+  }
   const orders = await getOrdersFromDb();
   const catalog = (await getCatalogFromDb()).map(storefrontProduct);
   const message = update.message as
@@ -500,7 +506,15 @@ export async function createAppServer() {
   function route(handler: express.RequestHandler): express.RequestHandler {
     return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
   }
-  app.use(express.json({limit: '1mb'}));
+  app.use(express.json({limit: '1mb', verify(req,_res,buf) {
+    if (req.url?.split('?')[0] !== '/api/instagram') return;
+    const secret = process.env.IG_APP_SECRET;
+    if (!secret) throw Error();
+    const expected = Buffer.from('sha256='+createHmac('sha256',secret).update(buf).digest('hex'));
+    const given = Buffer.from(String(req.headers['x-hub-signature-256']||''));
+    if (given.length!==expected.length || !timingSafeEqual(given,expected)) throw Error();
+    Object.assign(req,{igVerified:true});
+  }}));
 
   // Allow Telegram WebView & auto-capture public HTTPS host if deployed or tunneled
   app.use(async (req, res, next) => {
@@ -663,6 +677,84 @@ export async function createAppServer() {
     if (typeof user.id !== 'string' || !user.id) {res.sendStatus(401); return null;}
     return user.id as string;
   }
+  app.get('/api/instagram',(req,res)=>{
+    if (!process.env.IG_VERIFY_TOKEN || req.query['hub.verify_token']!==process.env.IG_VERIFY_TOKEN) {
+      res.sendStatus(403);return;
+    }
+    res.type('text').send(String(req.query['hub.challenge']));
+  });
+  app.post('/api/instagram',route(async(req,res)=>{
+    if (!(req as any).igVerified || !process.env.IG_ACCOUNT_ID) {res.sendStatus(403);return;}
+    for(const entry of req.body.entry||[]) for(const event of entry.messaging||[]) {
+      const code=event.message?.text?.trim();
+      if (!event.message?.is_echo && event.recipient?.id===process.env.IG_ACCOUNT_ID &&
+          /^SF[0-9a-f]{16}$/.test(code) && /^\d+$/.test(event.sender?.id)) {
+        await setSetting('instagram-'+code,String(event.sender.id));
+      }
+    }
+    res.sendStatus(200);
+  }));
+  const bot = TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_WEBHOOK_SECRET &&
+    process.env.TELEGRAM_BOT_USERNAME?.replace(/^@/,'');
+  const ig = Boolean(process.env.IG_ACCOUNT_ID && process.env.IG_ACCESS_TOKEN &&
+    process.env.IG_VERIFY_TOKEN && process.env.IG_APP_SECRET);
+  const challenge = (id:string, slot:number) => 'SF'+createHmac('sha256',
+    process.env.IG_APP_SECRET || TELEGRAM_BOT_TOKEN || 'disabled').update(id+':'+slot).digest('hex').slice(0,16);
+  async function follows(network:string, sender:string) {
+    if (network==='telegram' && bot) {
+      const response=await fetch('https://api.telegram.org/bot'+TELEGRAM_BOT_TOKEN+'/getChatMember',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({chat_id:'@sofia_flowerss',user_id:Number(sender)})});
+      if (!response.ok) throw Error();
+      return ['member','administrator','creator'].includes((await response.json()).result?.status);
+    }
+    if(network==='instagram' && ig) {
+      const response=await fetch('https://graph.instagram.com/'+(process.env.IG_API_VERSION||'v23.0')+'/'+sender+'?fields=is_user_follow_business',{
+        headers:{Authorization:'Bearer '+process.env.IG_ACCESS_TOKEN},cache:'no-store'});
+      if (!response.ok) throw Error();
+      return (await response.json()).is_user_follow_business===true;
+    }
+    return false;
+  }
+  type Rewards = {game:number; instagram?:boolean; telegram?:boolean;
+    run?:{id:string; seed:number; start:number}};
+  const readRewards = (raw:string|null):Rewards => JSON.parse(raw || '{"game":0}');
+  function balance(r: Rewards) {
+    return r.game + (r.instagram ? 20000 : 0) + (r.telegram ? 20000 : 0);
+  }
+  app.post('/api/rewards', route(async (req,res) => {
+    res.set('Cache-Control','private, no-store');
+    const id = await verifiedAccount(req,res);
+    if (!id) return;
+    const key = 'promo-' + id;
+    const previous = await getSetting(key);
+    const r = readRewards(previous);
+    const {action, run, frames, taps} = req.body || {};
+    const slot=Math.floor(Date.now()/600000);
+    const before = balance(r);
+    if (action === 'instagram' || action === 'telegram') {
+      const code=req.body.code;
+      if (![challenge(id,slot),challenge(id,slot-1)].includes(code)) {res.sendStatus(410);return;}
+      const sender=await getSetting(action+'-'+code);
+      if (!sender || !await follows(action,sender)) {res.sendStatus(422);return;}
+      const ownerKey='owner-'+action+'-'+sender;
+      if (await getSetting(ownerKey)!==id && !await storage.saveRewards(ownerKey,null,id)) {
+        res.sendStatus(409);return;
+      }
+      r[action] = true;
+    } else if (action === 'start' && r.game < 100000) {
+      r.run = {id:randomUUID(), seed:parseInt(randomUUID().slice(0,8),16), start:Date.now()};
+    } else if (action === 'finish' && r.run && r.run.id === run) {
+      const score = replay(r.run.seed,frames,taps,Date.now()-r.run.start);
+      if (score === null) {res.sendStatus(400); return;}
+      r.game = Math.min(100000,r.game + score * 1000);
+      delete r.run;
+    } else if (action !== 'status') {res.sendStatus(409); return;}
+    if (action !== 'status' && !await storage.saveRewards(key,previous,JSON.stringify(r))) {
+      res.sendStatus(409); return;
+    }
+    res.json({...r,bot:bot||null,ig,code:challenge(id,slot),added:balance(r)-before});
+  }));
   app.get('/api/account', route(async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     const accountId = await verifiedAccount(req, res);
@@ -670,7 +762,7 @@ export async function createAppServer() {
     const orders = (await getOrdersFromDb()).filter(order => order.accountId === accountId)
       .map(({orderNumber, status, subtotal, total}) => ({orderNumber, status, total,
         points: status === 'Yetkazib berildi' ? Math.floor(subtotal / 10) : 0}));
-    res.json({orders, points: orders.reduce((sum, order) => sum + order.points, 0)});
+    res.json({orders, points: balance(readRewards(await getSetting("promo-" + accountId))) + orders.reduce((sum, order) => sum + order.points, 0)});
   }));
 
   app.post('/api/orders', route(async (req, res) => {

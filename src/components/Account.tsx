@@ -60,9 +60,11 @@ export function Account({onShop}: {onShop: () => void}) {
       }
     }
     void refresh();
+    window.addEventListener("refresh-points",refresh);
     const timer = setInterval(refresh, 15000);
     return () => {
       mounted = false;
+      window.removeEventListener("refresh-points",refresh);
       clearInterval(timer);
     };
   }, [user]);
@@ -118,6 +120,7 @@ export function Account({onShop}: {onShop: () => void}) {
           />
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#491325_44%,rgba(73,19,37,.9)_54%,transparent_95%)]" />
           <div className="p-5 sm:p-8">
+          <button className="w-full rounded-2xl bg-[#701f40] py-3 mb-5 text-white" onClick={()=>window.dispatchEvent(new Event("show-promo"))}>🦋 Bonuslar va o‘yin</button>
             <div className="flex items-center gap-2 text-sm font-semibold text-rose-100">
               <Flower2 size={19} />
               {user ? 'Ballarim' : 'Sodiqlik dasturi'}

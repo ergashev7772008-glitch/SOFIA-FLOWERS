@@ -523,3 +523,9 @@ try {
   db.exec('ROLLBACK');
   throw error;
 }
+
+export async function saveRewards(key: string, previous: string | null, next: string) {
+  if (getSetting(key) !== previous) return false;
+  setSetting(key, next);
+  return true;
+}

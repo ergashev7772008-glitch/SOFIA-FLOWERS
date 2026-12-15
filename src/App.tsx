@@ -1,3 +1,4 @@
+import {Promo} from './components/Promo';
 import type {TelegramWebAppUser} from './types/telegram';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import pinterestBackdrop from './assets/images/pinterest_backdrop.jpg';
@@ -199,6 +200,7 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-[#FBF8F3] text-[#241C19]">
+      <Promo login={()=>handleSelectTab('account')}/>
       <div
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
         aria-hidden="true"

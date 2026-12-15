@@ -80,3 +80,8 @@ export async function upsertTelegramUser(id: number, firstName?: string, usernam
 export async function getDbStats() {
   return {engine: 'Vercel Blob', connected: true, bouquetsCount: (await getCatalogFromDb()).length};
 }
+
+export async function saveRewards(key: string, previous: string | null, next: string) {
+  return (await change<string | null>('settings/' + encodeURIComponent(key), null,
+    current => current === previous ? next : undefined)) === next;
+}
