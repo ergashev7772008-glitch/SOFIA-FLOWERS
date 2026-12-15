@@ -60,11 +60,12 @@ export function Account({onShop}: {onShop: () => void}) {
       }
     }
     void refresh();
-    window.addEventListener("refresh-points",refresh);
+    window.addEventListener('refresh-points',refresh);
+    window.addEventListener('focus',refresh);
     const timer = setInterval(refresh, 15000);
     return () => {
       mounted = false;
-      window.removeEventListener("refresh-points",refresh);
+      window.removeEventListener('refresh-points',refresh);window.removeEventListener('focus',refresh);
       clearInterval(timer);
     };
   }, [user]);

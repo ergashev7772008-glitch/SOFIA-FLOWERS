@@ -32,13 +32,21 @@ export function Promo({login}:{login:()=>void}) {
         set(h.Authorization?await request('status'):null);
       }).catch(()=>say('Kabinetni qayta oching.'));
     };
+    const refresh=()=>{
+      if(dialog.current?.open && !dialog.current.querySelector('canvas') && !document.hidden)
+        customerHeaders().then(async h=>{
+          if(h.Authorization) set(await request('status'));
+        }).catch(()=>{});
+    };
+    const timer=setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);
     window.addEventListener('show-promo',show);
     try {
       if (!sessionStorage.sofiaWelcome && !location.search.includes('kabinet')) {
         show(); sessionStorage.sofiaWelcome='1';
       }
     } catch {show();}
-    return ()=>window.removeEventListener('show-promo',show);
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh);window.removeEventListener('show-promo',show);};
   },[]);
   useEffect(()=>{
     if (!status?.resetAt) return;
@@ -63,20 +71,49 @@ export function Promo({login}:{login:()=>void}) {
   }
   return <dialog ref={dialog} aria-label="Sofia bonuslari" onCancel={e=>{if(run||busy)e.preventDefault();}}
     style={{margin:'auto',border:0,padding:0,width:'min(92vw,400px)',maxHeight:'90dvh',borderRadius:26,background:'#fff9f3',color:'#491325'}}
-    className="backdrop:bg-black/50">
+    className="sfWelcome">
     {run?<Garden run={run} remaining={limit-(status?.periodPoints||0)} finish={(frames,taps)=>{play(null);void submit('finish',{run:run.id,frames,taps});}}/>:
-    <div className="text-center p-5 relative">
-      <button aria-label="Yopish" className="absolute right-2 top-2 p-3" onClick={()=>dialog.current?.close()}><X size={20}/></button>
-      <div className="text-xs tracking-[.25em] mt-2">SOFIA FLOWERS</div>
-      <h2 className="text-3xl font-serif my-4">Sizga sovg‘a 🌷</h2>
+    <div className="text-center relative">
+      <style>{`
+        .sfWelcome::backdrop{background:#200d1b99;backdrop-filter:blur(6px)}
+        .sfWelcome[open]{animation:sfReveal .48s cubic-bezier(.22,1,.36,1) both}
+        .sfHero{position:relative;isolation:isolate;overflow:hidden;color:#fff8eb;padding:22px 12px 20px;background:radial-gradient(ellipse at top,#9b4161,#541630 80%)}
+        .sfHero svg{position:absolute;z-index:-1;top:50%;opacity:.46;width:118px;overflow:visible}
+        .sfHero ellipse{transform-box:view-box;transform-origin:center;animation:sfBloom 1s ease-out both}
+        .sfWelcome .sfOffer{animation:sfRise .54s .15s both;box-shadow:0 5px 14px #6a14320a}
+        .sfWelcome .sfOffer+.sfOffer{animation-delay:.28s}
+        .sfOffer>a{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;color:#45152a}
+        .sfOffer a:active{transform:scale(.98)}
+        .sfOffer .sfIcon{display:grid;place-items:center;flex:none;color:white;width:42px;height:42px;border-radius:15px}
+        .sfOffer .sfAction{margin-left:auto;padding:9px 12px;font-size:13px;border-radius:999px;color:white;font-weight:600}
+        @keyframes sfReveal{from{opacity:0;transform:translateY(24px) scale(.93)}to{opacity:1;transform:none}}
+        @keyframes sfRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+        @keyframes sfBloom{from{opacity:0;scale:.1}to{opacity:1;scale:1}}
+        @media(prefers-reduced-motion:reduce){.sfWelcome[open],.sfHero ellipse,.sfWelcome .sfOffer{animation:none}}
+        @media(max-width:370px){.sfOffer .sfAction{padding:8px;font-size:11px}.sfOffer .sfIcon{width:32px;height:34px}.sfOffer>a{gap:6px}}
+      `}</style>
+      <div className="sfHero">
+        {[0,1].map(i=><svg aria-hidden="true" key={i} viewBox="0 0 120 120" style={i?{right:-64,top:-28}:{left:-60,top:42}}>
+          {Array.from({length:12},(_,j)=><g key={j} transform={'rotate('+j*30+' 60 60)'}>
+            <ellipse cx="60" cy="32" rx="13" ry="30" stroke="#ffdcaf" fill="#f2a7b62a" style={{animationDelay:j*32+'ms'}}/>
+          </g>)}
+          <circle cx="60" cy="60" r="10" fill="#ffdcaf"/>
+        </svg>)}
+        <button aria-label="Yopish" className="absolute right-1 top-1 p-3" onClick={()=>dialog.current?.close()}><X size={20}/></button>
+        <div className="text-[11px] tracking-[.26em]">SOFIA FLOWERS</div>
+        <h2 className="font-serif text-[32px] leading-tight mt-3">Obuna bo‘ling</h2>
+        <p className="text-sm mt-1">40 000 so‘mgacha chegirma oling</p>
+      </div>
+      <div className="p-4">
       {(['instagram','telegram'] as const).map(k=>
-        <div key={k} className="rounded-2xl bg-white border border-rose-100 p-3 mb-2">
-          <div className="flex items-center gap-2 font-semibold">{k==='instagram'?<Instagram/>:<Send/>}
-            {k==='instagram'?'Instagram':'Telegram'}
-            <span className="ml-auto text-sm">{status?.[k]?'✓ Olindi':'+20 000 ball'}</span>
-          </div>
-          {!status?.[k] && <div className="mt-2 text-sm">
-            <a href={links[k]} target="_blank" rel="noopener noreferrer" className="underline" onClick={()=>mark({...opened,[k]:true})}>Obuna bo‘lish ↗</a>
+        <div key={k} className="sfOffer rounded-2xl bg-white border border-rose-100 p-3 mb-2">
+          <a href={links[k]} target="_blank" rel="noopener noreferrer" onClick={()=>mark({...opened,[k]:true})}>
+            <span className="sfIcon" style={{background:k==='instagram'?'linear-gradient(35deg,#f79738,#db256c,#7f3de1)':'linear-gradient(45deg,#0978be,#3cb9ed)'}}>{k==='instagram'?<Instagram/>:<Send size={21}/>}</span>
+            <span><strong className="block">{k==='instagram'?'Instagram':'Telegram'}</strong>
+              <span className="text-xs">{status?.[k]?'✓ Tasdiqlangan':'+20 000 ball'}</span></span>
+            <span className="sfAction" style={{background:k==='instagram'?'#a52353':'#086ca3'}}>{status?.[k]?'Ochish':'Obuna ↗'}</span>
+          </a>
+          {!status?.[k] && <div className="text-sm">
             {opened[k] && status && ((k==='telegram'?status.bot:status.ig)?<div className="mt-2">
               <button className="font-mono select-all" onClick={()=>navigator.clipboard?.writeText(status.code)}> {status.code} </button>
               <p>Kodni nusxalab <a className="underline" target="_blank" rel="noopener noreferrer" href={k==='telegram'?'https://t.me/'+status.bot:links.instagram}>{k==='telegram'?'botga':'Instagram Direct’ga'}</a> yuboring.</p>
@@ -84,6 +121,8 @@ export function Promo({login}:{login:()=>void}) {
             </div>:<p>Avtomatik tekshiruv hali ulanmagan.</p>)}
           </div>}
         </div>)}
+      <p className="text-xs mb-3 leading-relaxed">Obunadan chiqsangiz, tegishli ball va ishlatilmagan chegirma bekor bo‘ladi.</p>
+      {!status?.ig && !status?.bot && <p className="text-xs mb-3">Obuna bonuslari tekshiruv yoqilgach beriladi.</p>}
       <div className="rounded-2xl bg-[#f7e6e8] py-4 px-3 mb-3">
         <h3 className="font-serif text-2xl">🐦 Gulzor parvozi</h3>
         <p className="text-sm my-2">Har bir gul oralig‘idan o‘ting va 1 000 ball oling. Har 15 kunda 25 000 ballgacha.</p>
@@ -93,7 +132,7 @@ export function Promo({login}:{login:()=>void}) {
       </div>
       <p role="status" className="text-sm mb-2">{busy?'Kuting…':msg}</p>
       {guest && <button className={primary} onClick={()=>{dialog.current?.close();login();}}>{customerAuth?'Ball olish uchun kirish':'Kabinetga o‘tish'}</button>}
-      <button className="pt-4 text-sm underline" onClick={()=>dialog.current?.close()}>Katalogga qaytish</button>
+      <button className="pt-4 text-sm underline" onClick={()=>dialog.current?.close()}>Davom etish</button></div>
     </div>}
   </dialog>;
 }

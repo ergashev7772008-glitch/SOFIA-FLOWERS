@@ -1,6 +1,7 @@
 export const limit = 25000;
 export const period = 15 * 86400000;
 export type Rewards = {game:number; instagram?:boolean; telegram?:boolean;
+  linked?:Partial<Record<'instagram'|'telegram',string>>;
   spent?:string[]; periodPoints?:number; resetAt?:number;
   run?:{id:string; seed:number; start:number}};
 

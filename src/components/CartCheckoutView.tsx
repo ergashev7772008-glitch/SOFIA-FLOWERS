@@ -98,7 +98,8 @@ export function CartCheckoutView({
     }
     void refresh();
     window.addEventListener('refresh-points',refresh);
-    return ()=>{active=false;window.removeEventListener('refresh-points',refresh);};
+    window.addEventListener('focus',refresh);
+    return ()=>{active=false;window.removeEventListener('refresh-points',refresh);window.removeEventListener('focus',refresh);};
   },[]);
   const socialDiscount=apply?discountFor(coupons,subtotal):0;
   const total = subtotal + deliveryCost - socialDiscount;
