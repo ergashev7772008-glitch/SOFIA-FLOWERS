@@ -1,3 +1,4 @@
+import {limit} from '../rewards';
 import {useEffect,useRef,useState} from 'react';
 import {Instagram,Send,X} from 'lucide-react';
 import {customerHeaders,customerAuth} from '../customerAuth';
@@ -5,7 +6,7 @@ import {flight} from '../flight';
 
 type Social = 'instagram'|'telegram';
 type Run = {id:string;seed:number};
-type Status = {code:string;bot?:string;ig:boolean;game:number;instagram?:boolean;telegram?:boolean;run?:Run;added:number};
+type Status = {periodPoints:number;resetAt:number;code:string;bot?:string;ig:boolean;game:number;instagram?:boolean;telegram?:boolean;run?:Run;added:number};
 const number = (n:number)=>n.toLocaleString('uz-UZ');
 const primary = 'block w-full rounded-2xl bg-[#701f40] text-white py-3 font-semibold';
 async function request(action:string,data={}) {
@@ -39,6 +40,11 @@ export function Promo({login}:{login:()=>void}) {
     } catch {show();}
     return ()=>window.removeEventListener('show-promo',show);
   },[]);
+  useEffect(()=>{
+    if (!status?.resetAt) return;
+    const timeout=setTimeout(()=>{void request('status').then(set).catch(()=>{});},Math.max(1000,status.resetAt-Date.now()+500));
+    return ()=>clearTimeout(timeout);
+  },[status]);
   async function submit(action:string,data={}) {
     wait(true); say('');
     try {
@@ -58,7 +64,7 @@ export function Promo({login}:{login:()=>void}) {
   return <dialog ref={dialog} aria-label="Sofia bonuslari" onCancel={e=>{if(run||busy)e.preventDefault();}}
     style={{margin:'auto',border:0,padding:0,width:'min(92vw,400px)',maxHeight:'90dvh',borderRadius:26,background:'#fff9f3',color:'#491325'}}
     className="backdrop:bg-black/50">
-    {run?<Garden run={run} finish={(frames,taps)=>{play(null);void submit('finish',{run:run.id,frames,taps});}}/>:
+    {run?<Garden run={run} remaining={limit-(status?.periodPoints||0)} finish={(frames,taps)=>{play(null);void submit('finish',{run:run.id,frames,taps});}}/>:
     <div className="text-center p-5 relative">
       <button aria-label="Yopish" className="absolute right-2 top-2 p-3" onClick={()=>dialog.current?.close()}><X size={20}/></button>
       <div className="text-xs tracking-[.25em] mt-2">SOFIA FLOWERS</div>
@@ -79,10 +85,11 @@ export function Promo({login}:{login:()=>void}) {
           </div>}
         </div>)}
       <div className="rounded-2xl bg-[#f7e6e8] py-4 px-3 mb-3">
-        <h3 className="font-serif text-2xl">🦋 Kapalak parvozi</h3>
-        <p className="text-sm my-2">Har bir gul oralig‘idan o‘ting va 1 000 ball oling. Jami 100 000 ballgacha.</p>
-        {status && <><p className="text-sm mb-2">{number(status.game)} / 100 000 ball</p>
-          <button className={primary} disabled={busy||status.game>=100000} onClick={()=>submit('start')}>{status.game>=100000?'Barcha ballar olindi':'O‘ynash'}</button></>}
+        <h3 className="font-serif text-2xl">🐦 Gulzor parvozi</h3>
+        <p className="text-sm my-2">Har bir gul oralig‘idan o‘ting va 1 000 ball oling. Har 15 kunda 25 000 ballgacha.</p>
+        {status && <><p className="text-sm mb-2">{number(status.periodPoints)} / 25 000 ball</p>
+          {!!status.resetAt && <p className="text-xs mb-3">Limit yangilanadi · {new Date(status.resetAt).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>}
+          <button className={primary} disabled={busy||status.periodPoints>=limit} onClick={()=>submit('start')}>{status.periodPoints>=limit?'15 kunlik limitga yetdingiz':'O‘ynash'}</button></>}
       </div>
       <p role="status" className="text-sm mb-2">{busy?'Kuting…':msg}</p>
       {guest && <button className={primary} onClick={()=>{dialog.current?.close();login();}}>{customerAuth?'Ball olish uchun kirish':'Kabinetga o‘tish'}</button>}
@@ -91,7 +98,7 @@ export function Promo({login}:{login:()=>void}) {
   </dialog>;
 }
 
-function Garden({run,finish}:{run:Run;finish:(frames:number,taps:number[])=>void}) {
+function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:number,taps:number[])=>void}) {
   const canvas=useRef<HTMLCanvasElement>(null);
   const stop=useRef(()=>{});
   useEffect(()=>{
@@ -111,21 +118,32 @@ function Garden({run,finish}:{run:Run;finish:(frames:number,taps:number[])=>void
       ctx.textAlign='center'; ctx.textBaseline='middle';
       for(const {x,center} of gates){
         ctx.fillStyle='#46765e';
-        ctx.fillRect(x-6,0,12,center-85);
-        ctx.fillRect(x-6,center+85,12,380);
+        ctx.fillRect(x-6,0,12,center-70);
+        ctx.fillRect(x-6,center+70,12,380);
         ctx.font='30px sans-serif';
-        for(const delta of [-86,86])ctx.fillText('🌸',x,center+delta);
+        for(const delta of [-71,71])ctx.fillText('🌸',x,center+delta);
       }
-      ctx.font='24px sans-serif';ctx.fillText('🦋',66,y);
+      ctx.save();
+      ctx.translate(66,y);
+      function oval(x:number,y:number,w:number,h:number,color:string){
+        ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+      }
+      oval(-10,1,7,3,'#126762');
+      oval(0,0,12,10,'#087977');
+      oval(3,4,8,5,'#ffe4ab');
+      oval(-5,-2+5*Math.sin(frame*.4),8,4,'#60d5ba');
+      oval(6,-3,3,3,'white');oval(7,-3,1.6,1.6,'#261c36');
+      ctx.fillStyle='#ed803d';ctx.beginPath();ctx.moveTo(10,-2);ctx.lineTo(19,1);ctx.lineTo(10,3);ctx.fill();
+      ctx.restore();
       ctx.fillStyle='#491325';ctx.font='bold 18px sans-serif';
-      ctx.fillText('+'+number(score*1000)+' ball',160,25);
+      ctx.fillText('+'+number(Math.min(remaining,score*1000))+' ball',160,25);
       if(!frame)ctx.fillText('Uchish uchun bosing',160,260);
     }
     function tick(now:number){
       const target=Math.floor((now-start)*.06);
       while(game.state.frame<target&&!game.state.over)game.step(taps.at(-1)===game.state.frame);
       draw();
-      if(game.state.over)end();else raf=requestAnimationFrame(tick);
+      if(game.state.over||game.state.score*1000>=remaining)end();else raf=requestAnimationFrame(tick);
     }
     function tap(){
       if(!start){start=performance.now();raf=requestAnimationFrame(tick);}

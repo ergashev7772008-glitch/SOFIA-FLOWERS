@@ -1,3 +1,4 @@
+import {limit,readRewards,award,available,discountFor,type Rewards} from './src/rewards.ts';
 import {replay} from './src/flight.ts';
 import {productImage} from './src/server/product-image.ts';
 import 'dotenv/config';
@@ -716,9 +717,6 @@ export async function createAppServer() {
     }
     return false;
   }
-  type Rewards = {game:number; instagram?:boolean; telegram?:boolean;
-    run?:{id:string; seed:number; start:number}};
-  const readRewards = (raw:string|null):Rewards => JSON.parse(raw || '{"game":0}');
   function balance(r: Rewards) {
     return r.game + (r.instagram ? 20000 : 0) + (r.telegram ? 20000 : 0);
   }
@@ -742,18 +740,18 @@ export async function createAppServer() {
         res.sendStatus(409);return;
       }
       r[action] = true;
-    } else if (action === 'start' && r.game < 100000) {
+    } else if (action === 'start' && r.periodPoints! < limit) {
       r.run = {id:randomUUID(), seed:parseInt(randomUUID().slice(0,8),16), start:Date.now()};
     } else if (action === 'finish' && r.run && r.run.id === run) {
       const score = replay(r.run.seed,frames,taps,Date.now()-r.run.start);
       if (score === null) {res.sendStatus(400); return;}
-      r.game = Math.min(100000,r.game + score * 1000);
+      award(r,score);
       delete r.run;
     } else if (action !== 'status') {res.sendStatus(409); return;}
     if (action !== 'status' && !await storage.saveRewards(key,previous,JSON.stringify(r))) {
       res.sendStatus(409); return;
     }
-    res.json({...r,bot:bot||null,ig,code:challenge(id,slot),added:balance(r)-before});
+    res.json({...r,discountCount:available(r).length,bot:bot||null,ig,code:challenge(id,slot),added:balance(r)-before});
   }));
   app.get('/api/account', route(async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
@@ -807,7 +805,16 @@ export async function createAppServer() {
       DELIVERY_OPTIONS.find((opt) => opt.id === deliveryMethodId) || DELIVERY_OPTIONS[0];
     const qualifiesFreeDelivery = subtotal >= 600000 && deliveryOption.id === 'standard-center';
     const deliveryPrice = qualifiesFreeDelivery ? 0 : deliveryOption.price;
-    const total = subtotal + deliveryPrice;
+    const discount = body.socialDiscount ?? 0;
+    const key = 'promo-' + accountId;
+    const previous = discount && accountId ? await getSetting(key) : null;
+    const rewards = readRewards(previous);
+    const coupons = available(rewards);
+    if (discount !== 0 && (!accountId || discount !== discountFor(coupons.length,subtotal))) {
+      res.status(409).json({error:'Chegirma o‘zgardi. Savatni qayta tekshiring.'});
+      return;
+    }
+    const total = subtotal - discount + deliveryPrice;
 
     const orderNumber = await getNextOrderNumber();
 
@@ -838,11 +845,23 @@ export async function createAppServer() {
           ? body.telegramChatId
           : undefined,
       items: sanitizedItems,
-      subtotal,
+      subtotal: subtotal - discount,
       total,
     };
 
-    await insertOrderToDb(newOrder);
+    const reserved = JSON.stringify({...rewards, spent:[...rewards.spent||[],...coupons.slice(0,discount/20000)]});
+    if (discount && !await storage.saveRewards(key,previous,reserved)) {
+      res.status(409).json({error:'Bonus o‘zgardi. Savatni qayta tekshiring.'});
+      return;
+    }
+    try {
+      await insertOrderToDb(newOrder);
+    } catch (error) {
+      if (discount && !(await getOrdersFromDb()).some(o=>o.id===newOrder.id)) {
+        await storage.saveRewards(key,reserved,previous!);
+      }
+      throw error;
+    }
 
     // Send live Telegram notifications if bot token is configured
     const summaryLines = [
@@ -855,6 +874,7 @@ export async function createAppServer() {
         (it) => `• ${it.name} (${it.variantLabel}) × ${it.quantity} — ${formatSom(it.unitPrice * it.quantity)}`
       ),
       '',
+      ...(discount ? [`Obuna chegirmasi: −${formatSom(discount)}`] : []),
       `Jami to‘lov: ${formatSom(newOrder.total)} (${newOrder.paymentMethod})`,
     ];
     if (newOrder.cardMessage) {

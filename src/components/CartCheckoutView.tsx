@@ -1,6 +1,7 @@
+import {discountFor} from '../rewards';
 import {customerHeaders} from '../customerAuth';
 import {CheckCircle2, Flower2, Minus, Plus, Trash2} from 'lucide-react';
-import {useState, type FormEvent} from 'react';
+import {useEffect,useState, type FormEvent} from 'react';
 import {
   formatSom,
   type DeliveryOption,
@@ -75,7 +76,32 @@ export function CartCheckoutView({
   const qualifiesFree =
     subtotal >= FREE_DELIVERY_THRESHOLD && selectedDelivery?.id === 'standard-center';
   const deliveryCost = items.length === 0 || qualifiesFree ? 0 : selectedDelivery?.price || 0;
-  const total = subtotal + deliveryCost;
+  const [coupons,setCoupons]=useState(0);
+  const [apply,setApply]=useState(true);
+  const [ready,setReady]=useState(false);
+  const [claimed,setClaimed]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    async function refresh(){
+      try {
+        const headers=await customerHeaders();
+        if(!headers.Authorization)return;
+        const response=await fetch('/api/rewards',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({action:'status'})});
+        if(!response.ok)return;
+        const data=await response.json();
+        if(active){
+          setCoupons(data.discountCount||0);
+          setClaimed(Number(!!data.instagram)+Number(!!data.telegram));
+          setReady(!!data.bot||!!data.ig);
+        }
+      } catch { /* Checkout remains available without rewards. */ }
+    }
+    void refresh();
+    window.addEventListener('refresh-points',refresh);
+    return ()=>{active=false;window.removeEventListener('refresh-points',refresh);};
+  },[]);
+  const socialDiscount=apply?discountFor(coupons,subtotal):0;
+  const total = subtotal + deliveryCost - socialDiscount;
   const remainingForFree = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -103,6 +129,7 @@ export function CartCheckoutView({
         method: 'POST',
         headers: {'Content-Type': 'application/json', ...await customerHeaders()},
         body: JSON.stringify({
+          socialDiscount,
           customerName,
           customerPhone,
           isSurprise,
@@ -121,6 +148,7 @@ export function CartCheckoutView({
       });
       const data = (await response.json()) as {order?: FlowerOrder; error?: string};
       if (!response.ok || !data.order) {
+        if(response.status===409) window.dispatchEvent(new Event("refresh-points"));
         setErrorMsg(data.error || "Buyurtmani saqlashda xatolik yuz berdi.");
         return;
       }
@@ -224,6 +252,19 @@ export function CartCheckoutView({
         </h1>
       </div>
 
+      <aside className="mt-4 rounded-2xl border border-rose-200 bg-[#fff2f5] p-4 text-[#621735]">
+        {claimed<2 && <>
+          <h2 className="font-semibold">Obuna bo‘lganmisiz? Gullarni arzonroq oling 🌷</h2>
+          <p className="my-1 text-sm">Instagram va Telegram’da har bir tasdiqlangan obuna uchun bir martalik 20 000 so‘m chegirma. Jami 40 000 so‘mgacha.</p>
+          {!ready && <p className="text-xs">Chegirma faqat obuna tekshiruvi yoqilgach va obuna tasdiqlangach ishlaydi.</p>}
+          <button type="button" onClick={()=>window.dispatchEvent(new Event('show-promo'))} className="my-2 rounded-xl bg-[#701f40] px-4 py-2 text-sm text-white">Obunalarni ko‘rish ↗</button>
+        </>}
+        {coupons>0 && (subtotal>=20000?<label className="flex items-center gap-2 font-semibold">
+          <input type="checkbox" checked={apply} onChange={e=>setApply(e.target.checked)}/>
+          {formatSom(discountFor(coupons,subtotal))} chegirmani qo‘llash
+        </label>:<p>Chegirmani 20 000 so‘mdan boshlab ishlatishingiz mumkin.</p>)}
+        {claimed===2&&!coupons&&<p>Obuna chegirmalaridan foydalandingiz.</p>}
+      </aside>
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
           <div className="taste-surface rounded-xl p-4 text-[13px]">
@@ -320,7 +361,7 @@ export function CartCheckoutView({
               </span>
             </div>
             <div className="flex justify-between border-t border-[#EADFD3] pt-2 text-sm font-semibold text-[#241C19]">
-              <span>Jami to‘lov</span>
+              <span>Jami to‘lov{socialDiscount>0 && <small className="block text-rose-800">Obuna −{formatSom(socialDiscount)}</small>}</span>
               <span className="tabular-nums">{formatSom(total)}</span>
             </div>
           </div>

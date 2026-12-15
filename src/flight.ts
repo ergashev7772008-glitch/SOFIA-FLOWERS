@@ -11,16 +11,16 @@ export function flight(seed: number) {
       if (over) return;
       frame++;
       if (tap) speed = -4.4;
-      speed += .22;
+      speed += .25;
       y += speed;
       over = y < 10 || y > 370;
       for (const gate of gates) {
-        gate.x -= 2;
-        if (Math.abs(gate.x - 66) <= 26 && Math.abs(y - gate.center) > 60) over = true;
-        if (!over && gate.x === 38) score++;
+        gate.x -= 2.6;
+        if (Math.abs(gate.x - 66) <= 26 && Math.abs(y - gate.center) > 45) over = true;
+        if (!over && gate.x < 40 && gate.x + 2.6 >= 40) score++;
       }
       if (gates[0].x < -20) gates = [gates[1], flower(gates[1].x + 200)];
-      if (score >= 100) over = true;
+      if (score >= 25) over = true;
     }
   };
 }
