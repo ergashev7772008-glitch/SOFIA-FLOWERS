@@ -14,10 +14,10 @@ export function readRewards(raw:string|null, now=Date.now()):Rewards {
   return r;
 }
 export function award(r:Rewards, score:number, now=Date.now()) {
-  if (score && !r.resetAt) r.resetAt = now + period;
-  const added = Math.min(limit - (r.periodPoints || 0), score * 1000);
-  r.periodPoints = (r.periodPoints || 0) + added;
-  r.game += added;
+  if (score<=0 || (r.resetAt||0)>now) return;
+  r.resetAt=now+period;
+  r.periodPoints=Math.min(limit,score*1000);
+  r.game+=r.periodPoints;
 }
 export function available(r:Rewards) {
   return (['instagram','telegram'] as const).filter(k=>r[k] && !r.spent?.includes(k));

@@ -38,7 +38,7 @@ export function flight(seed:number) {
         gates.shift();
         gates.push(flower(gates[1].x+186));
       }
-      if(score>=25)over=true;
+
     }
   };
 }

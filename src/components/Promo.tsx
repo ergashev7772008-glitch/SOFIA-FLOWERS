@@ -8,6 +8,7 @@ type Social = 'instagram'|'telegram';
 type Run = {id:string;seed:number};
 type Status = {periodPoints:number;resetAt:number;code:string;bot?:string;ig:boolean;game:number;instagram?:boolean;telegram?:boolean;run?:Run;added:number};
 const number = (n:number)=>n.toLocaleString('uz-UZ');
+const nextDate=(ms:number)=>new Date(ms).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const primary = 'block w-full rounded-2xl bg-[#701f40] text-white py-3 font-semibold';
 async function request(action:string,data={}) {
   const res=await fetch('/api/rewards',{method:'POST',headers:{...await customerHeaders(),'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
@@ -62,7 +63,7 @@ export function Promo({login}:{login:()=>void}) {
       set(result);
       if(action==='start') {summary(null);play(result.run!);}
       else {
-        say(result.added?'+'+number(result.added)+' ball hisobingizga qo‘shildi!':'Yana urinib ko‘ring.');
+        say(result.added?'+'+number(result.added)+' ball kartochkangizga qo‘shildi!':action==='finish' && result.resetAt?'Rekord uchun parvoz. Bu davr bonusi allaqachon olingan.':'Yana urinib ko‘ring.');
         window.dispatchEvent(new Event('refresh-points'));
       }
     } catch (e) {
@@ -74,18 +75,19 @@ export function Promo({login}:{login:()=>void}) {
   return <dialog ref={dialog} aria-label="Sofia bonuslari" onCancel={e=>{if(run||busy)e.preventDefault();}}
     style={{margin:'auto',border:0,padding:0,width:'min(92vw,400px)',maxHeight:'90dvh',borderRadius:26,background:'#fff9f3',color:'#491325'}}
     className="sfWelcome">
-    {run?<Garden run={run} remaining={limit-(status?.periodPoints||0)} finish={(frames,taps,score)=>{
+    {run?<Garden run={run} remaining={status?.resetAt?0:limit} finish={(frames,taps,score)=>{
       summary(score);play(null);
       let high=Math.max(best,score);
       try{high=Math.max(high,Number(localStorage.sfFlightBest)||0);localStorage.sfFlightBest=String(high);}catch{}
       record(high);void submit('finish',{run:run.id,frames,taps});}}/>:
     round!==null?<div className="text-center p-6 bg-gradient-to-b from-rose-100 to-orange-50">
       <p className="text-xs tracking-widest">GULZOR PARVOZI</p>
-      <h2 className="text-3xl font-serif my-4">{round===25?'Mukammal parvoz!':'Parvoz yakunlandi'}</h2>
+      <h2 className="text-3xl font-serif my-4">{round>=25?'Mukammal parvoz!':'Parvoz yakunlandi'}</h2>
       <div className="text-5xl font-bold">{round}</div>
       <p className="mt-2">To‘siqlar · Rekord {best}</p>
       <p className="my-4 text-sm" role="status">{busy?'Kuting…':msg}</p>
-      {status && status.periodPoints<limit && <button disabled={busy} className={primary} onClick={()=>submit('start')}>Qayta o‘ynash</button>}
+      {status && <button disabled={busy} className={primary} onClick={()=>submit('start')}>Qayta o‘ynash</button>}
+      {status?.resetAt ? <p className="text-xs mt-3">Keyingi bonus · {nextDate(status.resetAt)}</p> : null}
       <button disabled={busy} className="mt-4 underline" onClick={()=>{summary(null);say('');}}>Bonuslarga qaytish</button>
     </div>:<div className="text-center relative">
       <style>{`
@@ -139,10 +141,10 @@ export function Promo({login}:{login:()=>void}) {
       {!status?.ig && !status?.bot && <p className="text-xs mb-3">Obuna bonuslari tekshiruv yoqilgach beriladi.</p>}
       <div className="rounded-2xl bg-[#f7e6e8] py-4 px-3 mb-3">
         <h3 className="font-serif text-2xl">🐦 Gulzor parvozi</h3>
-        <p className="text-sm my-2">Har bir gul oralig‘idan o‘ting va 1 000 ball oling. Har 15 kunda 25 000 ballgacha.</p>
-        {status && <><p className="text-sm mb-2">{number(status.periodPoints)} / 25 000 ball</p>
-          {!!status.resetAt && <p className="text-xs mb-3">Limit yangilanadi · {new Date(status.resetAt).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>}
-          <button className={primary} disabled={busy||status.periodPoints>=limit} onClick={()=>submit('start')}>{status.periodPoints>=limit?'15 kunlik limitga yetdingiz':'O‘ynash'}</button></>}
+        <p className="text-sm my-2">Cheksiz o‘ynang. Har 15 kunda birinchi natijali parvoz uchun har bir to‘siqqa 1 000 ball, jami 25 000 ballgacha beriladi.</p>
+        {status && <><p className="text-sm mb-2">{status.resetAt?'Kartochkaga yozildi · '+number(status.periodPoints)+' ball':'Bonus ochiq'}</p>
+          {!!status.resetAt && <p className="text-xs mb-3">Keyingi bonus · {new Date(status.resetAt).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>}
+          <button className={primary} disabled={busy} onClick={()=>submit('start')}>O‘ynash</button></>}
       </div>
       <p role="status" className="text-sm mb-2">{busy?'Kuting…':msg}</p>
       {guest && <button className={primary} onClick={()=>{dialog.current?.close();login();}}>{customerAuth?'Ball olish uchun kirish':'Kabinetga o‘tish'}</button>}
@@ -162,7 +164,9 @@ function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:
     function end(){
       if(done)return;
       done=true; cancelAnimationFrame(raf);
-      finish(Math.max(1,game.state.frame),taps.filter(t=>t<game.state.frame),game.state.score);
+      // Only the opening segment can earn points. Longer flights still count for records.
+      const frames=Math.max(1,Math.min(10200,game.state.frame));
+      finish(frames,taps.filter(t=>t<frames),game.state.score);
     }
     stop.current=end;
     function draw(){
@@ -214,8 +218,8 @@ function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:
       ctx.fillStyle='#143b3cee';ctx.beginPath();ctx.roundRect(10,10,300,31,15);ctx.fill();
       ctx.fillStyle='white';ctx.font='bold 12px sans-serif';
       ctx.fillText(level+'-bosqich',56,26);
-      ctx.fillText(score+' / 25',152,26);
-      ctx.fillStyle='#ffdf90';ctx.fillText('+'+number(Math.min(remaining,score*1000))+' ball',254,26);
+      ctx.fillText(score+' ta',152,26);
+      ctx.fillStyle='#ffdf90';ctx.fillText(remaining?'+'+number(Math.min(remaining,score*1000))+' ball':'Rekord',254,26);
       if(!frame){
         ctx.fillStyle='#183f43ee';ctx.beginPath();ctx.roundRect(51,240,218,44,22);ctx.fill();
         ctx.fillStyle='white';ctx.font='bold 16px sans-serif';ctx.fillText('Uchish uchun bosing',160,262);
@@ -225,7 +229,7 @@ function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:
       const target=Math.floor((now-start)*.06);
       while(game.state.frame<target&&!game.state.over)game.step(taps.at(-1)===game.state.frame);
       draw();
-      if(game.state.over||game.state.score*1000>=remaining){
+      if(game.state.over){
         ctx.fillStyle=game.state.over && game.state.score<25?'#d3264733':'#fff2ae55';
         ctx.fillRect(0,0,320,380);
         window.setTimeout(end,320);

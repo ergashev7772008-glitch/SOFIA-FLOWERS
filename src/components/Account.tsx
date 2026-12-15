@@ -6,6 +6,8 @@ import {customerAuth as auth, customerHeaders, phoneSignInEnabled} from '../cust
 import {formatSom} from '../data/catalog';
 
 interface Summary {
+  gamePoints:number;
+  nextBonus:number;
   points: number;
   orders: {orderNumber: string; status: string; total: number; points: number}[];
 }
@@ -121,7 +123,7 @@ export function Account({onShop}: {onShop: () => void}) {
           />
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#491325_44%,rgba(73,19,37,.9)_54%,transparent_95%)]" />
           <div className="p-5 sm:p-8">
-          <button className="w-full rounded-2xl bg-[#701f40] py-3 mb-5 text-white" onClick={()=>window.dispatchEvent(new Event("show-promo"))}>🦋 Bonuslar va o‘yin</button>
+          <button className="w-full rounded-2xl bg-[#701f40] py-3 mb-5 text-white" onClick={()=>window.dispatchEvent(new Event("show-promo"))}>🐦 Bonuslar va o‘yin</button>
             <div className="flex items-center gap-2 text-sm font-semibold text-rose-100">
               <Flower2 size={19} />
               {user ? 'Ballarim' : 'Sodiqlik dasturi'}
@@ -136,6 +138,10 @@ export function Account({onShop}: {onShop: () => void}) {
               </span>
               <span className="text-2xl">{user ? 'ball' : 'bonus'}</span>
             </div>
+            {user && summary && <div className="mb-3 w-fit rounded-xl bg-black/30 px-3 py-2 text-sm">
+              <strong>O‘yindan jami {pointsText(summary.gamePoints)} ball</strong>
+              <p>{summary.nextBonus ? 'Keyingi bonus · '+new Date(summary.nextBonus).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'O‘yin bonusi hozir ochiq'}</p>
+            </div>}
             <p className="max-w-[61%] text-[13px] leading-5 text-rose-50 sm:text-sm">
               {user
                 ? 'Buyurtma yetkazilgach, gullar qiymatining 10 foizi ball bo‘lib qo‘shiladi.'

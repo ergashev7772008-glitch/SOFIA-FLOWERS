@@ -1,4 +1,4 @@
-import {limit,readRewards,award,available,discountFor,type Rewards} from './src/rewards.ts';
+import {readRewards,award,available,discountFor,type Rewards} from './src/rewards.ts';
 import {replay} from './src/flight.ts';
 import {productImage} from './src/server/product-image.ts';
 import 'dotenv/config';
@@ -778,7 +778,7 @@ export async function createAppServer() {
       }
       r.linked={...r.linked,[action]:sender};
       r[action] = true;
-    } else if (action === 'start' && r.periodPoints! < limit) {
+    } else if (action === 'start') {
       r.run = {id:randomUUID(), seed:parseInt(randomUUID().slice(0,8),16), start:Date.now()};
     } else if (action === 'finish' && r.run && r.run.id === run) {
       const score = replay(r.run.seed,frames,taps,Date.now()-r.run.start);
@@ -798,7 +798,8 @@ export async function createAppServer() {
     const orders = (await getOrdersFromDb()).filter(order => order.accountId === accountId)
       .map(({orderNumber, status, subtotal, total}) => ({orderNumber, status, total,
         points: status === 'Yetkazib berildi' ? Math.floor(subtotal / 10) : 0}));
-    res.json({orders, points: balance((await checkedRewards("promo-" + accountId)).r) + orders.reduce((sum, order) => sum + order.points, 0)});
+    const {r}=await checkedRewards("promo-" + accountId);
+    res.json({orders, gamePoints:r.game, nextBonus:r.resetAt, points: balance(r) + orders.reduce((sum, order) => sum + order.points, 0)});
   }));
 
   app.post('/api/orders', route(async (req, res) => {
