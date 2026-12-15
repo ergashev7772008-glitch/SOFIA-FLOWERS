@@ -20,6 +20,8 @@ export function Promo({login}:{login:()=>void}) {
   const links={instagram:'https://www.instagram.com/sofiafloweers/',telegram:'https://t.me/sofia_flowerss'};
   const [opened,mark]=useState<Partial<Record<Social,boolean>>>({});
   const [status,set]=useState<Status|null>(null);
+  const [round,summary]=useState<number|null>(null);
+  const [best,record]=useState(0);
   const [run,play]=useState<Run|null>(null);
   const [busy,wait]=useState(false);
   const [msg,say]=useState('');
@@ -58,7 +60,7 @@ export function Promo({login}:{login:()=>void}) {
     try {
       const result=await request(action,data);
       set(result);
-      if(action==='start') play(result.run!);
+      if(action==='start') {summary(null);play(result.run!);}
       else {
         say(result.added?'+'+number(result.added)+' ball hisobingizga qo‘shildi!':'Yana urinib ko‘ring.');
         window.dispatchEvent(new Event('refresh-points'));
@@ -72,8 +74,20 @@ export function Promo({login}:{login:()=>void}) {
   return <dialog ref={dialog} aria-label="Sofia bonuslari" onCancel={e=>{if(run||busy)e.preventDefault();}}
     style={{margin:'auto',border:0,padding:0,width:'min(92vw,400px)',maxHeight:'90dvh',borderRadius:26,background:'#fff9f3',color:'#491325'}}
     className="sfWelcome">
-    {run?<Garden run={run} remaining={limit-(status?.periodPoints||0)} finish={(frames,taps)=>{play(null);void submit('finish',{run:run.id,frames,taps});}}/>:
-    <div className="text-center relative">
+    {run?<Garden run={run} remaining={limit-(status?.periodPoints||0)} finish={(frames,taps,score)=>{
+      summary(score);play(null);
+      let high=Math.max(best,score);
+      try{high=Math.max(high,Number(localStorage.sfFlightBest)||0);localStorage.sfFlightBest=String(high);}catch{}
+      record(high);void submit('finish',{run:run.id,frames,taps});}}/>:
+    round!==null?<div className="text-center p-6 bg-gradient-to-b from-rose-100 to-orange-50">
+      <p className="text-xs tracking-widest">GULZOR PARVOZI</p>
+      <h2 className="text-3xl font-serif my-4">{round===25?'Mukammal parvoz!':'Parvoz yakunlandi'}</h2>
+      <div className="text-5xl font-bold">{round}</div>
+      <p className="mt-2">To‘siqlar · Rekord {best}</p>
+      <p className="my-4 text-sm" role="status">{busy?'Kuting…':msg}</p>
+      {status && status.periodPoints<limit && <button disabled={busy} className={primary} onClick={()=>submit('start')}>Qayta o‘ynash</button>}
+      <button disabled={busy} className="mt-4 underline" onClick={()=>{summary(null);say('');}}>Bonuslarga qaytish</button>
+    </div>:<div className="text-center relative">
       <style>{`
         .sfWelcome::backdrop{background:#200d1b99;backdrop-filter:blur(6px)}
         .sfWelcome[open]{animation:sfReveal .48s cubic-bezier(.22,1,.36,1) both}
@@ -137,33 +151,56 @@ export function Promo({login}:{login:()=>void}) {
   </dialog>;
 }
 
-function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:number,taps:number[])=>void}) {
+function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:number,taps:number[],score:number)=>void}) {
   const canvas=useRef<HTMLCanvasElement>(null);
   const stop=useRef(()=>{});
   useEffect(()=>{
     const board=canvas.current!, ctx=board.getContext('2d')!, game=flight(run.seed);
-    ctx.scale(2,2);
+    ctx.setTransform(2,0,0,2,0,0);
     const taps:number[]=[];
     let start=0, raf=0, done=false;
     function end(){
       if(done)return;
       done=true; cancelAnimationFrame(raf);
-      finish(Math.max(1,game.state.frame),taps.filter(t=>t<game.state.frame));
+      finish(Math.max(1,game.state.frame),taps.filter(t=>t<game.state.frame),game.state.score);
     }
     stop.current=end;
     function draw(){
-      const {y,gates,score,frame}=game.state;
-      ctx.clearRect(0,0,320,380);
-      ctx.textAlign='center'; ctx.textBaseline='middle';
-      for(const {x,center} of gates){
-        ctx.fillStyle='#46765e';
-        ctx.fillRect(x-6,0,12,center-70);
-        ctx.fillRect(x-6,center+70,12,380);
-        ctx.font='30px sans-serif';
-        for(const delta of [-71,71])ctx.fillText('🌸',x,center+delta);
+      const {y,gates,score,frame,speed,distance,level}=game.state;
+      const sky=ctx.createLinearGradient(0,0,0,380);
+      sky.addColorStop(0,['#7ecedb','#8ac2eb','#f2a1a7','#ac91ce','#485393'][level-1]);
+      sky.addColorStop(.78,'#fff0ca');sky.addColorStop(1,'#f8c9aa');
+      ctx.fillStyle=sky;ctx.fillRect(0,0,320,380);
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      oval(232,90,42,42,'#fff8d4bb');
+      for(let i=0;i<5;i++){
+        const x=((i*115-distance*.12)%575+575)%575-80,h=70+(i*53)%128;
+        oval(x,h,40,8,'#ffffff88');oval(x+6,h-6,20,12,'#ffffff88');
       }
+      for(let layer=0;layer<2;layer++)for(let i=0;i<8;i++){
+        const x=i*80-(distance*(.18+.2*layer))%80;
+        oval(x,370+layer*32,95,70+15*Math.sin(i*2+Math.floor(distance*(.18+.2*layer)/80)*2),layer?'#548e82':'#93bb99');
+      }
+      for(const {x,center,half} of gates){
+        if(x>345)continue;
+        for(const side of [-1,1]){
+          ctx.save();ctx.translate(x,center+side*half);ctx.scale(1,side);
+          const vine=ctx.createLinearGradient(-16,0,16,0);
+          vine.addColorStop(0,'#18514b');vine.addColorStop(.34,'#54a978');vine.addColorStop(1,'#11443e');
+          ctx.fillStyle=vine;ctx.fillRect(-16,6,32,380);
+          for(let k=38;k<380;k+=30){
+            oval(-6,k,7,12,'#b5df8844');oval(7,k+12,6,10,'#09333333');
+          }
+          ctx.fillStyle='#163f39';ctx.beginPath();ctx.roundRect(-16,0,32,20,5);ctx.fill();
+          ctx.fillStyle='#e4ba77';ctx.fillRect(-16,17,32,3);
+          ctx.translate(0,11);
+          for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);oval(0,6,4,5,i%2?'#fff0c4':'#fb93a4');}
+          oval(0,0,5,5,'#b04461');oval(0,0,3,3,'#ffd873');ctx.restore();
+        }
+      }
+      for(let i=1;i<6;i++)oval(58-i*6,y-i*speed*.5+Math.sin(i+frame*.2)*3,3-i*.4,3-i*.4,'#fff8cfaa');
       ctx.save();
-      ctx.translate(66,y);
+      ctx.translate(66,y);ctx.rotate(Math.max(-.42,Math.min(1.1,speed*.14)));
       function oval(x:number,y:number,w:number,h:number,color:string){
         ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
       }
@@ -174,27 +211,38 @@ function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:
       oval(6,-3,3,3,'white');oval(7,-3,1.6,1.6,'#261c36');
       ctx.fillStyle='#ed803d';ctx.beginPath();ctx.moveTo(10,-2);ctx.lineTo(19,1);ctx.lineTo(10,3);ctx.fill();
       ctx.restore();
-      ctx.fillStyle='#491325';ctx.font='bold 18px sans-serif';
-      ctx.fillText('+'+number(Math.min(remaining,score*1000))+' ball',160,25);
-      if(!frame)ctx.fillText('Uchish uchun bosing',160,260);
+      ctx.fillStyle='#143b3cee';ctx.beginPath();ctx.roundRect(10,10,300,31,15);ctx.fill();
+      ctx.fillStyle='white';ctx.font='bold 12px sans-serif';
+      ctx.fillText(level+'-bosqich',56,26);
+      ctx.fillText(score+' / 25',152,26);
+      ctx.fillStyle='#ffdf90';ctx.fillText('+'+number(Math.min(remaining,score*1000))+' ball',254,26);
+      if(!frame){
+        ctx.fillStyle='#183f43ee';ctx.beginPath();ctx.roundRect(51,240,218,44,22);ctx.fill();
+        ctx.fillStyle='white';ctx.font='bold 16px sans-serif';ctx.fillText('Uchish uchun bosing',160,262);
+      }
     }
     function tick(now:number){
       const target=Math.floor((now-start)*.06);
       while(game.state.frame<target&&!game.state.over)game.step(taps.at(-1)===game.state.frame);
       draw();
-      if(game.state.over||game.state.score*1000>=remaining)end();else raf=requestAnimationFrame(tick);
+      if(game.state.over||game.state.score*1000>=remaining){
+        ctx.fillStyle=game.state.over && game.state.score<25?'#d3264733':'#fff2ae55';
+        ctx.fillRect(0,0,320,380);
+        window.setTimeout(end,320);
+      }else raf=requestAnimationFrame(tick);
     }
     function tap(){
+      if(done||game.state.over)return;
       if(!start){start=performance.now();raf=requestAnimationFrame(tick);}
       if(taps.at(-1)!==game.state.frame)taps.push(game.state.frame);
     }
     function key(e:KeyboardEvent){if(e.code==='Space'){e.preventDefault();if(!e.repeat)tap();}}
     draw();board.addEventListener('pointerdown',tap);window.addEventListener('keydown',key);
-    return ()=>{cancelAnimationFrame(raf);board.removeEventListener('pointerdown',tap);window.removeEventListener('keydown',key);};
+    return ()=>{done=true;cancelAnimationFrame(raf);board.removeEventListener('pointerdown',tap);window.removeEventListener('keydown',key);};
   },[run]);
   return <div className="p-3 text-center">
     <canvas ref={canvas} width={640} height={760} style={{width:'min(100%,55dvh)',margin:'auto',touchAction:'none',borderRadius:18,background:'linear-gradient(#cfeee9,#fff4d8 70%,#e2eac9)'}}/>
-    <p className="text-sm my-3">Ekranni yoki bo‘sh joy tugmasini bosib uching.</p>
+    <p className="text-sm my-3">Ekranni yoki probelni bosing. Har 5 ta to‘siqdan so‘ng tezlik oshadi.</p>
     <button className={primary} onClick={()=>stop.current()}>Yakunlash va saqlash</button>
   </div>;
 }

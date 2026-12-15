@@ -1,26 +1,44 @@
-export function flight(seed: number) {
-  let y = 190, speed = 0, frame = 0, score = 0, over = false;
-  function flower(x: number) {
-    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
-    return {x, center: 115 + seed % 151};
+export function flight(seed:number) {
+  let y=190, speed=0, frame=0, score=0, over=false, distance=0;
+  let last=190, index=0;
+  function flower(x:number){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const tier=Math.min(4,Math.floor(index++/5));
+    const delta=42+seed%32;
+    const direction=last>230?-1:last<150?1:((seed>>>16)&1)?1:-1;
+    last+=direction*delta;
+    return {x,base:last,center:last,half:49-tier*2,phase:seed%360,drift:tier*3,passed:false};
   }
-  let gates = [flower(300), flower(500)];
+  const gates=[flower(292),flower(478),flower(664)];
+  const level=()=>Math.min(5,1+Math.floor(score/5));
   return {
-    get state() { return {y, frame, score, over, gates}; },
-    step(tap: boolean) {
-      if (over) return;
+    get state(){return {y,speed,frame,score,over,gates,distance,level:level()};},
+    step(tap:boolean){
+      if(over)return;
       frame++;
-      if (tap) speed = -4.4;
-      speed += .25;
-      y += speed;
-      over = y < 10 || y > 370;
-      for (const gate of gates) {
-        gate.x -= 2.6;
-        if (Math.abs(gate.x - 66) <= 26 && Math.abs(y - gate.center) > 45) over = true;
-        if (!over && gate.x < 40 && gate.x + 2.6 >= 40) score++;
+      if(tap)speed=-5.25;
+      speed=Math.min(8.4,speed+.34);
+      y+=speed;
+      over=y<9||y>371;
+      const dx=2.85+.21*(level()-1);
+      distance+=dx;
+      for(const gate of gates){
+        gate.x-=dx;
+        gate.center=gate.base+gate.drift*Math.sin((frame+gate.phase)*.037);
+        // Circle against the two rounded flower columns.
+        const a=Math.max(0,Math.abs(gate.x-66)-16);
+        const b=Math.max(0,gate.half-Math.abs(y-gate.center));
+        if(a*a+b*b<=81)over=true;
+        if(!over&&!gate.passed&&gate.x<41){
+          gate.passed=true;
+          score++;
+        }
       }
-      if (gates[0].x < -20) gates = [gates[1], flower(gates[1].x + 200)];
-      if (score >= 25) over = true;
+      if(gates[0].x < -25){
+        gates.shift();
+        gates.push(flower(gates[1].x+186));
+      }
+      if(score>=25)over=true;
     }
   };
 }
