@@ -31,7 +31,8 @@ export function BottomTabBar({
       aria-label="Mini App menyusi"
       className="sf-tabs fixed bottom-0 left-0 right-0 z-40 border-t border-[#EADFD3] bg-[#FBF8F3]/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
-      <div className="mx-auto grid h-[64px] max-w-5xl grid-cols-3 items-center">
+      <div className="relative mx-auto grid h-[64px] max-w-5xl grid-cols-3 items-center">
+        <span className="sf-cursor" aria-hidden="true" style={{transform:'translateX('+tabs.findIndex(t=>t.id===activeTab)*100+'%)'}}/>
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -45,12 +46,6 @@ export function BottomTabBar({
                 isActive ? 'text-[#DF1B62]' : 'text-[#6E5E56] hover:text-[#241C19]'
               }`}
             >
-              {isActive && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 h-[2px] w-10 rounded-full bg-[#DF1B62]"
-                />
-              )}
               <Icon className="h-5 w-5" strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />
               <span className="mt-1 text-[12px] font-medium tracking-tight whitespace-nowrap">
                 {tab.label}

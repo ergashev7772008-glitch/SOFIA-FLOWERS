@@ -1,6 +1,6 @@
 import {matchesSearch} from '../data/search';
 import {Check, Flower2, Minus, Plus, Search, X} from 'lucide-react';
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useDeferredValue,useEffect, useMemo, useRef, useState} from 'react';
 import exclamationMascot from '../assets/images/exclamation_3d_mascot_1796551093281.jpg';
 import {
   CATEGORIES, displayCategory,
@@ -32,11 +32,12 @@ export function CatalogSection({
   const [modalQty, setModalQty] = useState<number>(1);
   const [modalImage, setModalImage] = useState<string>('');
 
+  const query=useDeferredValue(searchQuery);
   const filteredProducts = useMemo(() => {
     return products.filter(product =>
       displayCategory(product) === selectedCategory &&
-      matchesSearch(product, searchQuery));
-  }, [products, selectedCategory, searchQuery]);
+      matchesSearch(product, query));
+  }, [products, selectedCategory, query]);
 
   const openModal = (product: BouquetProduct) => {
     const currentSize = product.sizes[0];
@@ -66,16 +67,16 @@ export function CatalogSection({
   }, [isOpen]);
 
   return (
-    <section className="taste-enter mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-8">
+    <section className="sf-catalog mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="taste-surface rounded-2xl px-5 py-4">
+        <div className="sf-heading">
           <p className="text-[13px] font-medium text-[#D95204]">
             {telegramUserFirstName
               ? `Salom, ${telegramUserFirstName} · Ish vaqti: 10:00 – 00:00`
               : 'Ish vaqti: 10:00 – 00:00 · 600 000 so‘mdan bepul yetkazish'}
           </p>
           <h1 className="font-display text-balance mt-1 text-3xl font-semibold tracking-tight text-[#241C19] sm:text-4xl">
-            Gullar va Mualliflik Buketlari
+            Gullar va mualliflik buketlari
           </h1>
         </div>
 
@@ -98,7 +99,7 @@ export function CatalogSection({
       <div
         role="tablist"
         aria-label="Gul toifalari"
-        className="taste-surface mt-5 flex items-center gap-1.5 overflow-x-auto rounded-xl p-1.5"
+        className="sf-filters"
       >
         {CATEGORIES.map((category) => {
           const isActive = selectedCategory === category;
@@ -153,10 +154,10 @@ export function CatalogSection({
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-          {filteredProducts.map(product => <button key={product.id} type="button" onClick={() => openModal(product)}
-            aria-label={product.name + ' haqida batafsil'} className="overflow-hidden rounded-2xl bg-[#F4EDE4] focus-visible:ring-2 focus-visible:ring-[#DF1B62]">
-            <img src={product.image} alt={product.name} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+        <div key={selectedCategory} className="sf-grid mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+          {filteredProducts.map((product,i) => <button key={product.id} type="button" onClick={() => openModal(product)}
+            aria-label={product.name + ' haqida batafsil'} className="taste-card sf-product overflow-hidden rounded-2xl bg-[#F4EDE4] focus-visible:ring-2 focus-visible:ring-[#DF1B62]">
+            <img src={product.image} alt={product.name} loading={i<3?'eager':'lazy'} fetchPriority={i===0?'high':'auto'} decoding="async" className="taste-photo aspect-[4/5] w-full object-cover" />
           </button>)}
         </div>
       )}
@@ -164,7 +165,7 @@ export function CatalogSection({
       <div
         role="note"
         aria-label="Muhim eslatma"
-        className="taste-surface mb-6 flex flex-col items-start gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5"
+        className="taste-surface mt-6 mb-6 flex flex-col items-start gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5"
       >
         <div className="shrink-0 overflow-hidden rounded-2xl border border-[#EADFD3] bg-[#FBF8F3] p-1">
           <img

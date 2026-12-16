@@ -32,7 +32,7 @@ export function MiniAppHeader({
   }
   return (
     <header className="sticky top-0 z-30 border-b border-[#EADFD3] bg-[#FBF8F3]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         <div className="flex items-baseline gap-3 min-w-0">
           <button
             type="button"
@@ -74,7 +74,7 @@ export function MiniAppHeader({
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             <span>Savat</span>
-            <span className="tabular-nums font-semibold">({cartCount})</span>
+            <span key={cartCount} className="sf-count tabular-nums font-semibold">({cartCount>99?'99+':cartCount})</span>
           </button>
         </div>
       </div>

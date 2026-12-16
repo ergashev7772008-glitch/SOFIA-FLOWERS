@@ -110,7 +110,7 @@ export default function App() {
   const handleSelectTab = (tab: MiniAppTab) => {
     if (tab !== 'admin') { setAuth(''); setOrders([]); }
     setActiveTab(tab);
-    window.scrollTo({top: 0, behavior: 'smooth'});
+    window.scrollTo({top: 0, behavior:tab===activeTab?'auto':'instant'});
   };
 
   const handleAddToCart = (
@@ -206,10 +206,10 @@ export default function App() {
         aria-hidden="true"
       >
         <img
-          src={pinterestBackdrop.src}
+          src={pinterestBackdrop.src} decoding="async" fetchPriority="low"
           alt=""
           referrerPolicy="no-referrer"
-          className="h-full w-full object-cover object-center opacity-100"
+          className="h-full w-full object-cover object-center opacity-[.14]"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#FBF8F3]/22 via-transparent to-[#FBF8F3]/28" />
       </div>

@@ -91,13 +91,13 @@ export function Promo({login}:{login:()=>void}) {
       <button disabled={busy} className="mt-4 underline" onClick={()=>{summary(null);say('');}}>Bonuslarga qaytish</button>
     </div>:<div className="text-center relative">
       <style>{`
-        .sfWelcome::backdrop{background:#200d1b99;backdrop-filter:blur(6px)}
-        .sfWelcome[open]{animation:sfReveal .48s cubic-bezier(.22,1,.36,1) both}
+        .sfWelcome::backdrop{background:#200d1ba6}
+        .sfWelcome[open]{animation:sfReveal .34s cubic-bezier(.22,1,.36,1) both}
         .sfHero{position:relative;isolation:isolate;overflow:hidden;color:#fff8eb;padding:22px 12px 20px;background:radial-gradient(ellipse at top,#9b4161,#541630 80%)}
         .sfHero svg{position:absolute;z-index:-1;top:50%;opacity:.46;width:118px;overflow:visible}
         .sfHero ellipse{transform-box:view-box;transform-origin:center;animation:sfBloom 1s ease-out both}
-        .sfWelcome .sfOffer{animation:sfRise .54s .15s both;box-shadow:0 5px 14px #6a14320a}
-        .sfWelcome .sfOffer+.sfOffer{animation-delay:.28s}
+        .sfWelcome .sfOffer{animation:sfRise .32s .08s both;box-shadow:0 5px 14px #6a14320a}
+        .sfWelcome .sfOffer+.sfOffer{animation-delay:.14s}
         .sfOffer>a{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;color:#45152a}
         .sfOffer a:active{transform:scale(.98)}
         .sfOffer .sfIcon{display:grid;place-items:center;flex:none;color:white;width:42px;height:42px;border-radius:15px}
