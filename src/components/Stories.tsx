@@ -69,7 +69,7 @@ export function Stories({auth}:{auth?:string}){
           style={{background:seen(s.id)?'#baa6ad':'linear-gradient(45deg,#ffc982,#fc6497,#ac65db)'}}
           className="relative block size-[74px] rounded-full p-[3px]">
           <span className="block size-full overflow-hidden rounded-full border-[3px] border-white bg-[#77354d]">
-          {s.video?<><video src={src(s)+'#t=0.1'} muted playsInline preload="metadata" className="size-full object-cover"/><Play size={22} fill="white" className="absolute left-[26px] top-[26px] text-white"/></>:
+          {s.video?<><video id={'story-'+s.id} src={src(s)} muted playsInline preload={i===0||i===index+1?'auto':'metadata'} className="size-full object-cover"/><Play size={22} fill="white" className="absolute left-[26px] top-[26px] text-white"/></>:
             <img alt="" loading="lazy" src={src(s)} className="size-full object-cover"/>}</span>
         </button>
         {auth&&<button type="button" disabled={busy} onClick={()=>remove(s.id)} className="mt-1 inline-flex items-center gap-1 py-2 text-xs"><Trash2 size={14}/>O‘chirish</button>}
@@ -94,16 +94,17 @@ function Viewer({items,index,open}:{items:Story[];index:number;open:(id:string)=
     <style>{`
       @keyframes storyIn {from{opacity:.25;transform:scale(.985)}to{opacity:1;transform:none}}
       .storyFrame{width:min(100vw,56.25dvh);min-width:min(100vw,340px);background:#100c0e}
-      @media(prefers-reduced-motion:no-preference){.storyFrame{animation:storyIn .2s ease-out}}
+      @media(prefers-reduced-motion:no-preference){.storyFrame{animation:storyIn .12s ease-out}}
       @media(max-width:600px){.storyFrame{width:100%}}
     `}</style>
-    {items[index+1] && (items[index+1].video?<video hidden muted playsInline preload="metadata" src={src(items[index+1])}/>:<img hidden alt="" src={src(items[index+1])}/>)}
+    {items[index+1] && !items[index+1].video && <img hidden alt="" src={src(items[index+1])}/>}
     <Slide key={items[index].id} story={items[index]} move={move} muted={muted} mute={mute} count={items.length} index={index} close={()=>open('')}/>
   </dialog>;
 }
 
 function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:number)=>void;muted:boolean;mute:(m:boolean)=>void;count:number;index:number;close:()=>void}){
-  const video=useRef<HTMLVideoElement>(null);
+  const video=useRef<HTMLVideoElement|null>(null);
+  const slot=useRef<HTMLDivElement>(null);
   const [paused,pause]=useState(false),[ready,setReady]=useState(false),[error,fail]=useState(false);
   const [blocked,setBlocked]=useState(false);
   function playVideo(v:HTMLVideoElement,silent:boolean){
@@ -138,6 +139,31 @@ function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:nu
     document.addEventListener('visibilitychange',hide);
     return ()=>document.removeEventListener('visibilitychange',hide);
   },[]);
+  // Move the buffered thumbnail player into the dialog without assigning a second src.
+  useLayoutEffect(()=>{
+    if(!story.video||!slot.current)return;
+    const v=document.getElementById('story-'+story.id) as HTMLVideoElement|null;
+    const home=v?.parentElement;
+    if(!v||!home){fail(true);return;}
+    const oldClass=v.className;
+    video.current=v;
+    v.className='size-full object-contain';
+    slot.current.appendChild(v);
+    v.preload='auto';
+    v.onended=()=>next.current(1);
+    v.onerror=()=>fail(true);
+    v.onloadeddata=loaded;
+    if(v.error)v.load();
+    else if(v.readyState>=2)loaded();
+    return ()=>{
+      video.current=null;
+      v.onended=null;v.onerror=null;v.onloadeddata=null;
+      v.pause();v.muted=true;
+      if(v.readyState>=1)v.currentTime=0;
+      v.className=oldClass;
+      home.prepend(v);
+    };
+  },[story.id]);
   useLayoutEffect(()=>{
     const v=video.current;
     if(!v)return;
@@ -163,8 +189,7 @@ function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:nu
   },[paused,ready,error]);
   const media="absolute inset-0 size-full object-contain pointer-events-none";
   return <div ref={frame} className="storyFrame relative mx-auto h-full overflow-hidden select-none">
-    {story.video?<video ref={video} preload="auto" className={media} playsInline muted={muted||blocked} src={src(story)} onLoadedData={loaded}
-      onEnded={()=>move(1)} onError={()=>fail(true)}/>:
+    {story.video?<div ref={slot} className={media}/>: 
       <img alt="SOFIA FLOWERS" src={src(story)} className={media} onLoad={loaded} onError={()=>fail(true)}/>}
     {(!ready||error)&&<p className="absolute top-1/2 w-full text-center">{error?'Ochilmadi. Keyingisiga o‘tish uchun o‘ng tomonni bosing.':'Yuklanmoqda…'}</p>}
     <div className="absolute inset-0 touch-none" onPointerDown={e=>{

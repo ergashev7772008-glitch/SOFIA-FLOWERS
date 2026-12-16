@@ -13,6 +13,7 @@ const safe=(fn:RequestHandler):RequestHandler=>(req,res,next)=>{
   res.set('Cache-Control','private, no-store');
   Promise.resolve(fn(req,res,next)).catch(next);
 };
+const mediaInfo=new Map<string,{url:string;uploadedAt:Date;until:number}>();
 export function storyRoutes(app:Express){
   app.post('/api/admin/story-token',requireAdmin,safe(async(req,res)=>{
     if(req.body?.type!=='blob.generate-client-token'){res.sendStatus(400);return;}
@@ -31,6 +32,8 @@ export function storyRoutes(app:Express){
     const {blobs}=await list({prefix,limit:1000});
     const cutoff=Date.now()-day;
     const rows=blobs.filter(b=>valid(b.pathname));
+    mediaInfo.clear();
+    for(const b of rows)mediaInfo.set(b.pathname,{url:b.url,uploadedAt:b.uploadedAt,until:Date.now()+60000});
     const expired=rows.filter(b=>b.uploadedAt.getTime()<=cutoff);
     if(expired.length)await del(expired.map(b=>b.url)).catch(()=>{});
     res.json(rows.filter(b=>b.uploadedAt.getTime()>cutoff)
@@ -41,18 +44,21 @@ export function storyRoutes(app:Express){
   app.delete('/api/admin/stories/:id',requireAdmin,safe(async(req,res)=>{
     const path=prefix+req.params.id;
     if(!valid(path)){res.sendStatus(400);return;}
-    await del(path);res.sendStatus(204);
+    await del(path);mediaInfo.delete(path);res.sendStatus(204);
   }));
   app.get('/api/stories/:id',safe(async(req,res)=>{
     const path=prefix+req.params.id;
     if(!valid(path)){res.sendStatus(404);return;}
-    const info=await head(path);
+    const cached=mediaInfo.get(path);
+    const info=cached&&cached.until>Date.now()?cached:await head(path);
     if(info.uploadedAt.getTime()+day<=Date.now()){res.sendStatus(410);return;}
     const headers=new Headers({Authorization:'Bearer '+process.env.BLOB_READ_WRITE_TOKEN});
     const range=req.get('Range');
     if(range && /^bytes=\d*-\d*$/.test(range))headers.set('Range',range);
     const file=await fetch(info.url,{headers,redirect:'error',cache:'no-store'});
     if(!file.ok||!file.body){res.sendStatus(file.status);return;}
+    const ttl=Math.max(0,Math.min(60,Math.floor((info.uploadedAt.getTime()+day-Date.now())/1000)));
+    res.set('Cache-Control','private, max-age='+ttl+', no-transform');
     res.status(file.status).set({'Content-Type':mime[path.split('.').pop()!],'X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes'});
     for(const name of ['content-length','content-range']){
       const value=file.headers.get(name);
