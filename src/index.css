@@ -198,8 +198,8 @@ header.sticky { padding-top: env(safe-area-inset-top); }
 html:has(.sfWelcome[open]) { overflow:hidden }
 .sfWelcome { overscroll-behavior:contain }
 header.sticky, .sf-tabs { background:#fffaf5; backdrop-filter:none; -webkit-backdrop-filter:none }
-.sf-heading p { color:#803653; font-size:12px; letter-spacing:.02em }
-.sf-heading h1 { color:#421b2b; font-size:clamp(1.65rem,4vw,2.6rem); line-height:1.1 }
+.sf-heading p { color:#FFF2E9; font-size:12px; letter-spacing:.02em }
+.sf-heading h1 { color:#FFCEE1; font-size:clamp(1.65rem,4vw,2.6rem); line-height:1.1 }
 .sf-filters {
   display:grid; grid-template-columns:1.45fr 1fr 1fr; gap:4px;
   padding:4px; margin-top:20px; background:#efe6dd; border-radius:16px;
@@ -241,8 +241,8 @@ button:enabled, a { cursor:pointer }
 :root { --wine:#77354D; --paper:#310D1C; --line:#E9DFDB; --ink:#302729; --muted:#645A57 }
 html,body,.sf-shop { background:var(--paper); color:var(--ink) }
 header.sticky,.sf-tabs { background:#fff; border-color:var(--line) }
-header.sticky a,.sf-heading p,.sf-tabs button { color:var(--muted) }
-header.sticky a:hover,.sf-heading h1,.sf-tabs button[aria-current],.sf-tabs button:hover { color:var(--wine) }
+header.sticky a,.sf-tabs button { color:var(--muted) }
+header.sticky a:hover,.sf-tabs button[aria-current],.sf-tabs button:hover { color:var(--wine) }
 .sf-logo { width:clamp(118px,34vw,144px); height:auto }
 .sf-tabs button span:last-child { font-size:clamp(11px,2.9vw,13px) }
 .sf-tabs button[aria-current] span:last-child { font-weight:700 }
