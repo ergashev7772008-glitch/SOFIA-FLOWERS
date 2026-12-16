@@ -50,6 +50,7 @@ const STATUS_BADGE: Record<OrderStatus, string> = {
   'Qabul qilindi': 'bg-amber-100 text-amber-800 border-amber-200',
   'Florist tayyorlamoqda': 'bg-blue-100 text-blue-800 border-blue-200',
   "Kuryer yo'lda": 'bg-purple-100 text-purple-800 border-purple-200',
+  'Bekor qilindi': 'bg-red-50 text-red-800 border-red-200',
   'Yetkazib berildi': 'bg-emerald-100 text-emerald-800 border-emerald-200',
 };
 
@@ -75,6 +76,13 @@ export function AdminPanel({
 
   // Add product form state
   const [name, setName] = useState('');
+  const [savingOrder,setSavingOrder]=useState('');
+  async function changeOrder(order:FlowerOrder,status:OrderStatus){
+    if(savingOrder)return;
+    if(status==='Bekor qilindi'&&!window.confirm('#'+order.orderNumber+' buyurtmani bekor qilmoqchisiz.\nBuni aniq xohlaysizmi?'))return;
+    setSavingOrder(order.id);
+    try{await onAdvanceOrderStatus(order.id,status);}finally{setSavingOrder('');}
+  }
   const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const [subtitle, setSubtitle] = useState('');
   const [description, setDescription] = useState('');
@@ -383,10 +391,14 @@ export function AdminPanel({
                     </div>
 
                     {nextAction && (
-                      <div className="mt-3 flex justify-end border-t border-[#F4EDE4] pt-3">
+                      <div className="mt-3 flex flex-wrap gap-2 justify-end border-t border-[#F4EDE4] pt-3">
                         <button
                           type="button"
-                          onClick={() => onAdvanceOrderStatus(order.id, nextAction.next)}
+                          disabled={!!savingOrder} onClick={()=>changeOrder(order,'Bekor qilindi')}
+                          className="taste-btn rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 disabled:opacity-50"
+                        >Bekor qilish</button>
+                        <button type="button" disabled={!!savingOrder}
+                          onClick={() => changeOrder(order, nextAction.next)}
                           className="taste-btn rounded-xl bg-[#DF1B62] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C01453]"
                         >
                           {nextAction.label}

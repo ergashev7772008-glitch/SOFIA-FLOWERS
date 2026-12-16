@@ -1,6 +1,6 @@
 import {Stories} from './Stories';
 import {matchesSearch} from '../data/search';
-import {Check, Flower2, Minus, Plus, Search, X} from 'lucide-react';
+import {TriangleAlert, Check, Flower2, Minus, Plus, Search, X} from 'lucide-react';
 import {useDeferredValue,useEffect, useMemo, useRef, useState} from 'react';
 import {
   displayCategory,
@@ -229,7 +229,10 @@ export function CatalogSection({
                 <p className="mt-3 text-sm leading-relaxed text-[#645A57]">
                   {activeProduct.description}
                 </p>
-                <p className="mt-2 text-sm text-[#645A57]">Tabiiy gullar rasmdan biroz farq qilishi mumkin. Istasangiz, florist tayyor buket rasmini yuboradi.</p>
+                <aside role="note" className="mt-4 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-950">
+                  <span className="grid size-10 shrink-0 -rotate-6 place-items-center rounded-xl border-2 border-white bg-amber-300 shadow-sm"><TriangleAlert size={24} aria-hidden="true"/></span>
+                  <p><strong className="block mb-1">E’tibor bering</strong>Tabiiy gullarning rangi va shakli rasmdagidan biroz farq qilishi mumkin. Istasangiz, florist tayyor buket rasmini yuboradi.</p>
+                </aside>
 
                 <div className="mt-5">
                   <p className="text-xs font-medium text-[#241C19]">Ranglar uyg‘unligi</p>

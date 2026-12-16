@@ -59,7 +59,8 @@ export type OrderStatus =
   | 'Qabul qilindi'
   | 'Florist tayyorlamoqda'
   | "Kuryer yo'lda"
-  | 'Yetkazib berildi';
+  | 'Yetkazib berildi'
+  | 'Bekor qilindi';
 
 export interface OrderItemRecord {
   productId: string;

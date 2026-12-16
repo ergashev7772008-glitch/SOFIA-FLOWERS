@@ -407,8 +407,8 @@ export function updateOrderStatusInDb(
   nextStatus: OrderStatus
 ): FlowerOrder | null {
   const result = db
-    .prepare('UPDATE orders SET status = ? WHERE id = ?')
-    .run(nextStatus, orderId);
+    .prepare('UPDATE orders SET status = ? WHERE id = ? AND status NOT IN (?, ?)')
+    .run(nextStatus, orderId, 'Bekor qilindi', 'Yetkazib berildi');
 
   if (result.changes === 0) return null;
   const all = getOrdersFromDb();

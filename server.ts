@@ -78,6 +78,7 @@ const VALID_STATUSES: OrderStatus[] = [
   'Florist tayyorlamoqda',
   "Kuryer yo'lda",
   'Yetkazib berildi',
+  'Bekor qilindi',
 ];
 
 async function telegramApiCall(method: string, body?: Record<string, unknown>): Promise<unknown> {
@@ -947,6 +948,9 @@ export async function createAppServer() {
       return;
     }
 
+    if(nextStatus==='Bekor qilindi' && req.body.confirmCancel!==true){
+      res.status(400).json({error:'Bekor qilishni tasdiqlang.'});return;
+    }
     const updatedOrder = await updateOrderStatusInDb(id, nextStatus);
     if (!updatedOrder) {
       res.status(404).json({error: 'Buyurtma topilmadi.'});

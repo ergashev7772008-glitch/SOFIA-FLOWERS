@@ -65,7 +65,7 @@ export async function insertOrderToDb(order: FlowerOrder) {
   await change<FlowerOrder[]>('orders', [], rows => [order, ...rows.filter(o => o.id !== order.id)]);
 }
 export async function updateOrderStatusInDb(id: string, status: OrderStatus) {
-  const rows = await change<FlowerOrder[]>('orders', [], rows => rows.some(o => o.id === id)
+  const rows = await change<FlowerOrder[]>('orders', [], rows => rows.some(o => o.id === id && o.status!=='Bekor qilindi' && o.status!=='Yetkazib berildi')
     ? rows.map(o => o.id === id ? {...o, status} : o) : undefined);
   return rows?.find(o => o.id === id) || null;
 }

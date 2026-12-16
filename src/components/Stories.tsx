@@ -90,6 +90,13 @@ function Viewer({items,index,open}:{items:Story[];index:number;open:(id:string)=
   return <dialog ref={modal} aria-label="SOFIA FLOWERS hikoyalari" onCancel={()=>open('')}
     onKeyDown={e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1);}}
     style={{position:'fixed',inset:0,width:'100%',height:'100dvh',maxHeight:'100%',maxWidth:'100%',margin:0,padding:0,background:'#130910',color:'white'}}>
+    <style>{`
+      @keyframes storyIn {from{opacity:.25;transform:scale(.985)}to{opacity:1;transform:none}}
+      .storyFrame{width:min(100vw,56.25dvh);min-width:min(100vw,340px);background:#100c0e}
+      @media(prefers-reduced-motion:no-preference){.storyFrame{animation:storyIn .2s ease-out}}
+      @media(max-width:600px){.storyFrame{width:100%}}
+    `}</style>
+    {items[index+1] && (items[index+1].video?<video hidden muted playsInline preload="metadata" src={src(items[index+1])}/>:<img hidden alt="" src={src(items[index+1])}/>)}
     <Slide key={items[index].id} story={items[index]} move={move} muted={muted} mute={mute} count={items.length} index={index} close={()=>open('')}/>
   </dialog>;
 }
@@ -97,7 +104,8 @@ function Viewer({items,index,open}:{items:Story[];index:number;open:(id:string)=
 function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:number)=>void;muted:boolean;mute:(m:boolean)=>void;count:number;index:number;close:()=>void}){
   const video=useRef<HTMLVideoElement>(null);
   const [paused,pause]=useState(false),[ready,setReady]=useState(false),[error,fail]=useState(false);
-  const [progress,setProgress]=useState(0);
+  const bar=useRef<HTMLDivElement>(null);
+  const frame=useRef<HTMLDivElement>(null);
   const held=useRef(false),elapsed=useRef(0),start=useRef([0,0,0]);
   const next=useRef(move);next.current=move;
   function loaded(){
@@ -111,27 +119,38 @@ function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:nu
   },[]);
   useEffect(()=>{
     const v=video.current;
-    if(v){
-      if(paused)v.pause();else v.play().catch(e=>{if(e.name!=='AbortError')pause(true);});
-      return;
+    if(paused||error){v?.pause();return;}
+    if(v&&!held.current)v.play().catch(e=>{if(e.name!=='AbortError')pause(true);});
+    if(!ready)return;
+    let last=performance.now(),id=0;
+    function tick(now:number){
+      if(!held.current&&!document.hidden){
+        if(!v)elapsed.current+=Math.max(0,now-last);
+        const fraction=v?(v.duration?v.currentTime/v.duration:0):elapsed.current/6000;
+        if(bar.current)bar.current.style.transform='scaleX('+Math.min(1,fraction)+')';
+        if(!v&&fraction>=1){next.current(1);return;}
+      }
+      last=now;id=requestAnimationFrame(tick);
     }
-    if(paused||!ready)return;
-    const timer=setInterval(()=>{
-      if(held.current)return;elapsed.current+=50;setProgress(elapsed.current/6000);
-      if(elapsed.current>=6000){clearInterval(timer);next.current(1);}
-    },50);
-    return ()=>clearInterval(timer);
-  },[paused,ready]);
+    id=requestAnimationFrame(tick);
+    return ()=>cancelAnimationFrame(id);
+  },[paused,ready,error]);
   const media="absolute inset-0 size-full object-contain pointer-events-none";
-  return <div className="relative mx-auto h-full max-w-xl overflow-hidden select-none">
-    {story.video?<video ref={video} className={media} playsInline muted={muted} src={src(story)} onLoadedData={loaded}
-      onEnded={()=>move(1)} onError={()=>fail(true)} onTimeUpdate={e=>{const v=e.currentTarget;if(v.duration)setProgress(v.currentTime/v.duration);}}/>:
+  return <div ref={frame} className="storyFrame relative mx-auto h-full overflow-hidden select-none">
+    {story.video?<video ref={video} preload="auto" className={media} playsInline muted={muted} src={src(story)} onLoadedData={loaded}
+      onEnded={()=>move(1)} onError={()=>fail(true)}/>:
       <img alt="SOFIA FLOWERS" src={src(story)} className={media} onLoad={loaded} onError={()=>fail(true)}/>}
     {(!ready||error)&&<p className="absolute top-1/2 w-full text-center">{error?'Ochilmadi. Keyingisiga o‘tish uchun o‘ng tomonni bosing.':'Yuklanmoqda…'}</p>}
     <div className="absolute inset-0 touch-none" onPointerDown={e=>{
       held.current=true;e.currentTarget.setPointerCapture(e.pointerId);start.current=[e.clientX,e.clientY,Date.now()];
       if(!paused)video.current?.pause();
-    }} onPointerCancel={()=>{held.current=false;pause(true);}} onPointerUp={e=>{
+    }} onPointerMove={e=>{
+      if(!held.current||!frame.current||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      const dx=e.clientX-start.current[0],dy=e.clientY-start.current[1];
+      frame.current.style.transition='none';
+      frame.current.style.transform='translate3d('+dx*.32+'px,'+Math.max(dy,0)*.38+'px,0)';
+    }} onPointerCancel={()=>{if(frame.current)frame.current.style.transform='';held.current=false;pause(true);}} onPointerUp={e=>{
+      if(frame.current){frame.current.style.transition='transform .18s ease-out';frame.current.style.transform='';}
       held.current=false;
       const [x,y,t]=start.current,dx=e.clientX-x,dy=e.clientY-y;
       if(!paused)video.current?.play().catch(()=>pause(true));
@@ -139,8 +158,8 @@ function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:nu
       else if(Math.abs(dx)>42)move(dx<0?1:-1);
       else if(Date.now()-t<350)move(x-e.currentTarget.getBoundingClientRect().left<e.currentTarget.clientWidth*.35?-1:1);
     }}/>
-    <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/80 to-transparent px-3 pb-8" style={{paddingTop:'calc(env(safe-area-inset-top) + 12px)'}}>
-      <div className="flex gap-1">{Array.from({length:count},(_,i)=><div key={i} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35"><div className="h-full origin-left bg-white" style={{transform:'scaleX('+(i<index?1:i===index?progress:0)+')'}}/></div>)}</div>
+    <div className="pointer-events-none [&_button]:pointer-events-auto absolute inset-x-0 top-0 bg-gradient-to-b from-black/80 to-transparent px-3 pb-8" style={{paddingTop:'calc(env(safe-area-inset-top) + 12px)'}}>
+      <div className="flex gap-1">{Array.from({length:count},(_,i)=><div key={i} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35"><div ref={i===index?bar:null} className="h-full origin-left bg-white" style={{transform:'scaleX('+(i<index?1:0)+')'}}/></div>)}</div>
       <div className="mt-2 flex items-center">
         <img src="/sofia-wordmark.svg" alt="SOFIA FLOWERS" width="90"/>
         <span className="ml-2 mr-auto text-xs">{new Date(story.created).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tashkent'})}</span>

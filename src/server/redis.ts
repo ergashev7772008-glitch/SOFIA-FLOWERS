@@ -55,8 +55,9 @@ export async function updateOrderStatusInDb(id: string, status: OrderStatus) {
   const row = await command<string | null>('HGET', key('orders'), id);
   if (!row) return null;
   const order: FlowerOrder = {...JSON.parse(row), status};
-  await insertOrderToDb(order);
-  return order;
+  if(['Bekor qilindi','Yetkazib berildi'].includes(JSON.parse(row).status))return null;
+  const script="if redis.call('HGET',KEYS[1],ARGV[1]) ~= ARGV[2] then return 0 end redis.call('HSET',KEYS[1],ARGV[1],ARGV[3]) return 1";
+  return await command<number>('EVAL',script,1,key('orders'),id,row,JSON.stringify(order))===1?order:null;
 }
 export async function getSetting(name: string) { return configured ? command<string | null>('HGET', key('settings'), name) : null; }
 export async function setSetting(name: string, value: string) { await command('HSET', key('settings'), name, value); }

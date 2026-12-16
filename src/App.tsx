@@ -182,7 +182,7 @@ export default function App() {
       const res = await fetch(`/api/orders/${orderId}/status`, {
         method: 'PATCH',
         headers: {'Content-Type': 'application/json', Authorization: auth},
-        body: JSON.stringify({status: nextStatus}),
+        body: JSON.stringify({status: nextStatus,confirmCancel:nextStatus==='Bekor qilindi'}),
       });
       if (res.ok) {
         const data = (await res.json()) as {order?: FlowerOrder};
