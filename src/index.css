@@ -238,7 +238,7 @@ button:enabled, a { cursor:pointer }
 }
 
 
-:root { --wine:#77354D; --paper:#FAF7F4; --line:#E9DFDB; --ink:#302729; --muted:#645A57 }
+:root { --wine:#77354D; --paper:#310D1C; --line:#E9DFDB; --ink:#302729; --muted:#645A57 }
 html,body,.sf-shop { background:var(--paper); color:var(--ink) }
 header.sticky,.sf-tabs { background:#fff; border-color:var(--line) }
 header.sticky a,.sf-heading p,.sf-tabs button { color:var(--muted) }
