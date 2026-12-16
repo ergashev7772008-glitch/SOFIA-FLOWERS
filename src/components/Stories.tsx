@@ -1,4 +1,5 @@
-import {useEffect,useRef,useState} from 'react';
+import {flushSync} from 'react-dom';
+import {useLayoutEffect,useEffect,useRef,useState} from 'react';
 import {Plus,X,Pause,Play,Volume2,VolumeX,Trash2} from 'lucide-react';
 
 type Story={id:string;created:number;video:boolean};
@@ -64,7 +65,7 @@ export function Stories({auth}:{auth?:string}){
       {auth&&<button type="button" disabled={busy} className="flex shrink-0 flex-col items-center gap-1 text-xs" onClick={()=>input.current?.click()}>
         <span className="grid size-[74px] place-items-center rounded-full border-2 border-dashed border-[#77354d] bg-[#fff3f6]"><Plus/></span>Qo‘shish</button>}
       {items.map((s,i)=><div key={s.id} className="shrink-0 text-center">
-        <button type="button" aria-label={i+1+'-hikoyani ochish'} onClick={()=>open(s.id)}
+        <button type="button" aria-label={i+1+'-hikoyani ochish'} onClick={()=>flushSync(()=>open(s.id))}
           style={{background:seen(s.id)?'#baa6ad':'linear-gradient(45deg,#ffc982,#fc6497,#ac65db)'}}
           className="relative block size-[74px] rounded-full p-[3px]">
           <span className="block size-full overflow-hidden rounded-full border-[3px] border-white bg-[#77354d]">
@@ -80,7 +81,7 @@ export function Stories({auth}:{auth?:string}){
 
 function Viewer({items,index,open}:{items:Story[];index:number;open:(id:string)=>void}){
   const modal=useRef<HTMLDialogElement>(null);
-  const [muted,mute]=useState(true);
+  const [muted,mute]=useState(false);
   useEffect(()=>{
     const el=modal.current!,root=document.documentElement,old=root.style.overflow;
     root.style.overflow='hidden';el.showModal();
@@ -104,6 +105,26 @@ function Viewer({items,index,open}:{items:Story[];index:number;open:(id:string)=
 function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:number)=>void;muted:boolean;mute:(m:boolean)=>void;count:number;index:number;close:()=>void}){
   const video=useRef<HTMLVideoElement>(null);
   const [paused,pause]=useState(false),[ready,setReady]=useState(false),[error,fail]=useState(false);
+  const [blocked,setBlocked]=useState(false);
+  function playVideo(v:HTMLVideoElement,silent:boolean){
+    v.muted=silent;
+    v.play().catch(e=>{
+      if(video.current!==v||e.name==='AbortError')return;
+      if(!silent&&e.name==='NotAllowedError'){
+        setBlocked(true);
+        v.muted=true;
+        v.play().catch(()=>{if(video.current===v)pause(true);});
+      }else pause(true);
+    });
+  }
+  function toggleSound(){
+    const silent=!(muted||blocked);
+    mute(silent);setBlocked(false);
+    if(video.current){
+      video.current.muted=silent;
+      if(!silent){pause(false);playVideo(video.current,false);}
+    }
+  }
   const bar=useRef<HTMLDivElement>(null);
   const frame=useRef<HTMLDivElement>(null);
   const held=useRef(false),elapsed=useRef(0),start=useRef([0,0,0]);
@@ -117,10 +138,15 @@ function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:nu
     document.addEventListener('visibilitychange',hide);
     return ()=>document.removeEventListener('visibilitychange',hide);
   },[]);
+  useLayoutEffect(()=>{
+    const v=video.current;
+    if(!v)return;
+    if(paused||error)v.pause();
+    else if(!held.current)playVideo(v,muted||blocked);
+  },[paused,error,muted,blocked]);
   useEffect(()=>{
     const v=video.current;
-    if(paused||error){v?.pause();return;}
-    if(v&&!held.current)v.play().catch(e=>{if(e.name!=='AbortError')pause(true);});
+    if(paused||error)return;
     if(!ready)return;
     let last=performance.now(),id=0;
     function tick(now:number){
@@ -137,7 +163,7 @@ function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:nu
   },[paused,ready,error]);
   const media="absolute inset-0 size-full object-contain pointer-events-none";
   return <div ref={frame} className="storyFrame relative mx-auto h-full overflow-hidden select-none">
-    {story.video?<video ref={video} preload="auto" className={media} playsInline muted={muted} src={src(story)} onLoadedData={loaded}
+    {story.video?<video ref={video} preload="auto" className={media} playsInline muted={muted||blocked} src={src(story)} onLoadedData={loaded}
       onEnded={()=>move(1)} onError={()=>fail(true)}/>:
       <img alt="SOFIA FLOWERS" src={src(story)} className={media} onLoad={loaded} onError={()=>fail(true)}/>}
     {(!ready||error)&&<p className="absolute top-1/2 w-full text-center">{error?'Ochilmadi. Keyingisiga o‘tish uchun o‘ng tomonni bosing.':'Yuklanmoqda…'}</p>}
@@ -153,17 +179,18 @@ function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:nu
       if(frame.current){frame.current.style.transition='transform .18s ease-out';frame.current.style.transform='';}
       held.current=false;
       const [x,y,t]=start.current,dx=e.clientX-x,dy=e.clientY-y;
-      if(!paused)video.current?.play().catch(()=>pause(true));
+      if(!paused&&video.current)playVideo(video.current,muted||blocked);
       if(dy>90&&dy>Math.abs(dx))close();
       else if(Math.abs(dx)>42)move(dx<0?1:-1);
       else if(Date.now()-t<350)move(x-e.currentTarget.getBoundingClientRect().left<e.currentTarget.clientWidth*.35?-1:1);
     }}/>
+    {blocked&&<button type="button" className="absolute bottom-[12%] left-1/2 -translate-x-1/2 flex items-center gap-2 whitespace-nowrap rounded-full bg-black/75 px-5 py-3 text-white" onClick={toggleSound}><Volume2 size={19}/>Ovozni yoqish</button>}
     <div className="pointer-events-none [&_button]:pointer-events-auto absolute inset-x-0 top-0 bg-gradient-to-b from-black/80 to-transparent px-3 pb-8" style={{paddingTop:'calc(env(safe-area-inset-top) + 12px)'}}>
       <div className="flex gap-1">{Array.from({length:count},(_,i)=><div key={i} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35"><div ref={i===index?bar:null} className="h-full origin-left bg-white" style={{transform:'scaleX('+(i<index?1:0)+')'}}/></div>)}</div>
       <div className="mt-2 flex items-center">
         <img src="/sofia-wordmark.svg" alt="SOFIA FLOWERS" width="90"/>
         <span className="ml-2 mr-auto text-xs">{new Date(story.created).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tashkent'})}</span>
-        {story.video&&<button className="p-3" aria-label={muted?'Ovozni yoqish':'Ovozni o‘chirish'} onClick={()=>mute(!muted)}>{muted?<VolumeX/>:<Volume2/>}</button>}
+        {story.video&&<button className="p-3" aria-label={muted||blocked?'Ovozni yoqish':'Ovozni o‘chirish'} onClick={toggleSound}>{muted||blocked?<VolumeX/>:<Volume2/>}</button>}
         <button className="p-3" aria-label={paused?'Davom etish':'Pauza'} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</button>
         <button className="p-3" aria-label="Yopish" onClick={close}><X/></button>
       </div>
