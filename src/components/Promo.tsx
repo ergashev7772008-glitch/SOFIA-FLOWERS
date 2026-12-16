@@ -116,7 +116,7 @@ export function Promo({login}:{login:()=>void}) {
           <circle cx="60" cy="60" r="10" fill="#ffdcaf"/>
         </svg>)}
         <button aria-label="Yopish" className="absolute right-1 top-1 p-3" onClick={()=>dialog.current?.close()}><X size={20}/></button>
-        <div className="text-[11px] tracking-[.26em]">SOFIA FLOWERS</div>
+        <img className="mx-auto" src="/sofia-wordmark.svg" alt="SOFIA FLOWERS" width="128" height="52"/>
         <h2 className="font-serif text-[32px] leading-tight mt-3">Obuna bo‘ling</h2>
         <p className="text-sm mt-1">40 000 so‘mgacha chegirma oling</p>
       </div>

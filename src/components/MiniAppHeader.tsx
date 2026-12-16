@@ -1,7 +1,7 @@
 import {useEffect, useRef} from 'react';
 import {MapPin, Phone, ShoppingBag} from 'lucide-react';
 
-export type MiniAppTab = 'catalog' | 'cart' | 'admin' | 'account';
+export type MiniAppTab = 'catalog' | 'sale' | 'premium' | 'cart' | 'admin' | 'account';
 
 interface MiniAppHeaderProps {
   activeTab: MiniAppTab;
@@ -32,14 +32,14 @@ export function MiniAppHeader({
   }
   return (
     <header className="sticky top-0 z-30 border-b border-[#EADFD3] bg-[#FBF8F3]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+      <div className="mx-auto flex h-[76px] max-w-5xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         <div className="flex items-baseline gap-3 min-w-0">
           <button
             type="button"
             ref={brand} onClick={pressBrand}
             className="touch-manipulation select-none font-display text-xl font-semibold tracking-wider text-[#241C19] whitespace-nowrap shrink-0 sm:text-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF1B62] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF8F3] rounded-sm"
           >
-            SOFIA FLOWERS
+            <img className="sf-logo" src="/sofia-wordmark.svg" alt="SOFIA FLOWERS" width="144" height="59" />
           </button>
           <span className="hidden text-xs font-medium text-[#6E5E56] sm:inline whitespace-nowrap">
             10:00 – 00:00

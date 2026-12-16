@@ -1,7 +1,6 @@
 import {Promo} from './components/Promo';
 import type {TelegramWebAppUser} from './types/telegram';
 import {useEffect, useMemo, useRef, useState} from 'react';
-import pinterestBackdrop from './assets/images/pinterest_backdrop.jpg';
 import {Account} from './components/Account';
 import {AdminPanel} from './components/AdminPanel';
 import {BottomTabBar} from './components/BottomTabBar';
@@ -199,21 +198,8 @@ export default function App() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#FBF8F3] text-[#241C19]">
+    <div className="sf-shop relative min-h-screen">
       <Promo login={()=>handleSelectTab('account')}/>
-      <div
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-        aria-hidden="true"
-      >
-        <img
-          src={pinterestBackdrop.src} decoding="async" fetchPriority="low"
-          alt=""
-          referrerPolicy="no-referrer"
-          className="h-full w-full object-cover object-center opacity-[.14]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FBF8F3]/22 via-transparent to-[#FBF8F3]/28" />
-      </div>
-
       <div className="relative z-10">
         <MiniAppHeader
           activeTab={activeTab}
@@ -222,8 +208,9 @@ export default function App() {
         />
 
         <main className={activeTab === 'admin' ? 'pb-10' : 'pb-24'}>
-          {activeTab === 'catalog' && (
+          {(activeTab === 'catalog'||activeTab==='sale'||activeTab==='premium') && (
             <CatalogSection
+              selectedCategory={activeTab==='sale'?'Aksiya':activeTab==='premium'?'Premium':'Bugungi vitrina'}
               products={catalog}
               telegramUserFirstName={tgUser?.first_name}
               onAddToCart={handleAddToCart}

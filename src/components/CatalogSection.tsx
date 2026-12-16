@@ -1,9 +1,8 @@
 import {matchesSearch} from '../data/search';
 import {Check, Flower2, Minus, Plus, Search, X} from 'lucide-react';
 import {useDeferredValue,useEffect, useMemo, useRef, useState} from 'react';
-import exclamationMascot from '../assets/images/exclamation_3d_mascot_1796551093281.jpg';
 import {
-  CATEGORIES, displayCategory,
+  displayCategory,
   formatSom,
   type BouquetCategory,
   type BouquetProduct,
@@ -11,17 +10,18 @@ import {
 } from '../data/catalog';
 
 interface CatalogSectionProps {
+  selectedCategory: BouquetCategory;
   products: BouquetProduct[];
   telegramUserFirstName?: string;
   onAddToCart: (product: BouquetProduct, size: BouquetSizeOption, quantity: number) => void;
 }
 
 export function CatalogSection({
-  products,
+  selectedCategory, products,
   telegramUserFirstName,
   onAddToCart,
 }: CatalogSectionProps) {
-  const [selectedCategory, setSelectedCategory] = useState<BouquetCategory>('Bugungi vitrina');
+  const [range, setRange] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const [failedImage, setFailedImage] = useState('');
@@ -34,13 +34,19 @@ export function CatalogSection({
 
   const query=useDeferredValue(searchQuery);
   const filteredProducts = useMemo(() => {
-    return products.filter(product =>
-      displayCategory(product) === selectedCategory &&
-      matchesSearch(product, query));
-  }, [products, selectedCategory, query]);
+    return products.flatMap(product=>{
+      if(displayCategory(product)!==selectedCategory || !matchesSearch(product,query))return [];
+      const sizes=product.sizes.filter(({price})=>range===0 ||
+        (range===1 && price>=300000 && price<500000) ||
+        (range===2 && price>=500000 && price<=1000000) ||
+        (range===3 && price>1000000));
+      if(!sizes.length)return [];
+      const size=sizes.reduce((a,b)=>a.price<=b.price?a:b);
+      return [{product,size}];
+    });
+  }, [products, selectedCategory, query, range]);
 
-  const openModal = (product: BouquetProduct) => {
-    const currentSize = product.sizes[0];
+  const openModal = (product: BouquetProduct,currentSize:BouquetSizeOption) => {
     setFailedImage('');
     setActiveId(product.id);
     setModalSizeId(currentSize.id);
@@ -76,7 +82,7 @@ export function CatalogSection({
               : 'Ish vaqti: 10:00 – 00:00 · 600 000 so‘mdan bepul yetkazish'}
           </p>
           <h1 className="font-display text-balance mt-1 text-3xl font-semibold tracking-tight text-[#241C19] sm:text-4xl">
-            Gullar va mualliflik buketlari
+            {selectedCategory}
           </h1>
         </div>
 
@@ -96,30 +102,10 @@ export function CatalogSection({
         </div>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Gul toifalari"
-        className="sf-filters"
-      >
-        {CATEGORIES.map((category) => {
-          const isActive = selectedCategory === category;
-          return (
-            <button
-              key={category}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setSelectedCategory(category)}
-              className={`taste-btn min-h-[44px] rounded-lg px-4 py-2 text-sm font-medium whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DF1B62] ${
-                isActive
-                  ? 'bg-[#DF1B62] text-white'
-                  : 'text-[#6E5E56] hover:bg-[#F4EDE4]/70 hover:text-[#241C19]'
-              }`}
-            >
-              {category}
-            </button>
-          );
-        })}
+      <div role="group" aria-label="Narx bo‘yicha saralash, so‘m" className="sf-filters">
+        {['Barchasi','300 000 – 500 000','500 000 – 1 000 000','1 000 000 dan yuqori'].map((label,i)=>
+          <button key={label} type="button" className="taste-btn" aria-pressed={range===i}
+            onClick={()=>setRange(i===range?0:i)}>{label}</button>)}
       </div>
 
       {products.length === 0 ? (
@@ -140,50 +126,28 @@ export function CatalogSection({
             So‘rovingiz bo‘yicha buket topilmadi
           </p>
           <p className="mt-1 text-sm text-[#6E5E56]">
-            Barcha toifalarni ko‘rish uchun qidiruvni tozalang.
+            Boshqa narxni tanlang yoki qidiruvni tozalang.
           </p>
           <button
             type="button"
             onClick={() => {
-              setSelectedCategory('Bugungi vitrina');
+              setRange(0);
               setSearchQuery('');
             }}
             className="taste-btn mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-[#DF1B62] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#C01453]"
           >
-            Barcha gullarni ko‘rsatish
+            Filtrlarni tozalash
           </button>
         </div>
       ) : (
         <div key={selectedCategory} className="sf-grid mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-          {filteredProducts.map((product,i) => <button key={product.id} type="button" onClick={() => openModal(product)}
-            aria-label={product.name + ' haqida batafsil'} className="taste-card sf-product overflow-hidden rounded-2xl bg-[#F4EDE4] focus-visible:ring-2 focus-visible:ring-[#DF1B62]">
-            <img src={product.image} alt={product.name} loading={i<3?'eager':'lazy'} fetchPriority={i===0?'high':'auto'} decoding="async" className="taste-photo aspect-[4/5] w-full object-cover" />
+          {filteredProducts.map(({product,size},i) => <button key={product.id} type="button" onClick={() => openModal(product,size)}
+            aria-label={product.name + ', '+formatSom(size.price)+' — batafsil'} className="taste-card sf-product overflow-hidden rounded-2xl bg-[#F4EDE4] focus-visible:ring-2 focus-visible:ring-[#DF1B62]">
+            <span className="block overflow-hidden"><img src={product.image} alt={product.name} loading={i<3?'eager':'lazy'} fetchPriority={i===0?'high':'auto'} decoding="async" className="taste-photo aspect-[4/5] w-full object-cover" /></span>
+            <strong className="sf-price">{formatSom(size.price)}</strong>
           </button>)}
         </div>
       )}
-
-      <div
-        role="note"
-        aria-label="Muhim eslatma"
-        className="taste-surface mt-6 mb-6 flex flex-col items-start gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5"
-      >
-        <div className="shrink-0 overflow-hidden rounded-2xl border border-[#EADFD3] bg-[#FBF8F3] p-1">
-          <img
-            src={exclamationMascot.src}
-            alt="Muhim eslatma 3D belgisi"
-            referrerPolicy="no-referrer"
-            className="h-20 w-20 rounded-xl object-cover sm:h-24 sm:w-24"
-          />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold tracking-tight text-[#DF1B62]">
-            Muhim:
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-[#241C19] sm:text-[15px]">
-            Gullar tabiiy bo‘lgani sababli tayyor kompozitsiya rasmda ko‘rsatilganidan biroz farq qilishi mumkin. Mijoz so‘roviga ko‘ra, yetkazib berishdan oldin tayyor buket rasmini yuboramiz.
-          </p>
-        </div>
-      </div>
 
       {activeProduct && activeModalSize && (
         <dialog
@@ -248,7 +212,7 @@ export function CatalogSection({
                 <div className="flex items-start justify-between gap-4 md:pr-10">
                   <div>
                     <p className="text-xs text-[#D95204] font-medium">
-                      {activeProduct.category} · {activeProduct.deliveryTime}
+                      {displayCategory(activeProduct)} · {activeProduct.deliveryTime}
                     </p>
                     <h3
                       id="pdp-title"
@@ -263,7 +227,7 @@ export function CatalogSection({
                 <p className="mt-3 text-sm leading-relaxed text-[#6E5E56]">
                   {activeProduct.description}
                 </p>
-                <p className="mt-2 text-sm text-[#6E5E56]">❗ Tabiiy gullar rasmdan biroz farq qilishi mumkin. Istasangiz, florist tayyor buket rasmini yuboradi.</p>
+                <p className="mt-2 text-sm text-[#6E5E56]">Tabiiy gullar rasmdan biroz farq qilishi mumkin. Istasangiz, florist tayyor buket rasmini yuboradi.</p>
 
                 <div className="mt-5">
                   <p className="text-xs font-medium text-[#241C19]">Ranglar uyg‘unligi</p>

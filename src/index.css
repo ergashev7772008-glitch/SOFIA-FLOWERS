@@ -209,7 +209,7 @@ header.sticky, .sf-tabs { background:#fffaf5; backdrop-filter:none; -webkit-back
 .sf-product { aspect-ratio:4/5; width:100%; touch-action:manipulation; background:#efe6dd }
 .sf-product img { height:100%; display:block }
 .sf-tabs button[aria-current] { color:#791d42 }
-.sf-cursor { position:absolute; top:0; left:0; width:33.33333%; pointer-events:none }
+.sf-cursor { position:absolute; top:0; left:0; width:20%; pointer-events:none }
 .sf-cursor::before { content:""; display:block; margin:auto; width:46px; height:3px; border-radius:0 0 8px 8px; background:#791d42 }
 button:enabled, a { cursor:pointer }
 :focus-visible { outline:2px solid #962855; outline-offset:2px }
@@ -236,3 +236,23 @@ button:enabled, a { cursor:pointer }
   .taste-card:hover, .taste-card:hover .taste-photo, .taste-btn:not(:disabled):is(:hover,:active) { transform:none }
   .sfWelcome .sfOffer, .sfHero ellipse { animation-delay:0s!important }
 }
+
+html,body,.sf-shop,header.sticky,.sf-tabs { background:#310d1c }
+.sf-shop { color:#ffebf5 }
+.sf-shop main > :not(.sf-catalog),.taste-surface,.taste-card { color:#241c19 }
+.sf-shop main > :not(.sf-catalog) { background:#fff7fa; min-height:calc(100dvh - 140px) }
+header.sticky,.sf-tabs { border-color:#ffc2e830 }
+header.sticky a,header.sticky span,.sf-heading p,.sf-tabs button { color:#e9bfce }
+header.sticky .taste-btn { background:#63223e }
+.sf-logo { width:clamp(118px,34vw,144px); height:auto }
+.sf-heading h1,.sf-tabs button[aria-current],.sf-tabs button:hover { color:#ffc2e8 }
+.sf-tabs button span:last-child { font-size:clamp(10px,2.9vw,12px) }
+.sf-cursor::before { background:#ffc2e8 }
+.sf-filters { grid-template-columns:repeat(4,minmax(0,1fr)); background:#481729; padding:5px; gap:5px }
+.sf-filters button { min-height:44px; font-size:clamp(12px,1.65vw,14px); font-weight:500; color:#ffe6f2 }
+.sf-filters button[aria-pressed=true] { background:#ffc2e8; color:#310d1c }
+.sf-product { aspect-ratio:auto; background:#451426; border:1px solid #ffc2e82b }
+.sf-product img { height:auto; width:100%; aspect-ratio:4/5 }
+.sf-price { display:block; padding:13px 3px; color:#ffe4f0; font-size:clamp(13px,3.5vw,17px); font-weight:600; font-variant-numeric:tabular-nums }
+@media(max-width:760px){ .sf-filters { grid-template-columns:1fr 1fr } }
+@media(max-width:359px){ .sf-filters button { font-size:11px } }

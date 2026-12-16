@@ -1,5 +1,5 @@
 export type BouquetCategory =
-  | 'Bugungi vitrina' | 'Aksiya' | 'Zakazga'
+  | 'Bugungi vitrina' | 'Aksiya' | 'Zakazga' | 'Premium'
   | 'Barchasi'
   | 'Savatdagi gullar'
   | 'Buketlar'
@@ -96,10 +96,10 @@ export interface FlowerOrder {
   total: number;
 }
 
-export const CATEGORIES = ['Bugungi vitrina', 'Aksiya', 'Zakazga'] as const;
+export const CATEGORIES = ['Bugungi vitrina', 'Aksiya', 'Premium'] as const;
 export function displayCategory(product: BouquetProduct): typeof CATEGORIES[number] {
   if (product.category === 'Bugungi vitrina') return 'Bugungi vitrina';
-  if (product.category === 'Zakazga') return 'Zakazga';
+  if (product.category === 'Zakazga' || product.category === 'Premium') return 'Premium';
   if (product.category === 'Aksiya' || product.discountPercent || product.sizes.some(s => (s.originalPrice || 0) > s.price)) return 'Aksiya';
   return 'Bugungi vitrina';
 }
