@@ -1,3 +1,4 @@
+import {Stories} from './Stories';
 import {ImageFile} from './ImageFile';
 import {ProductEditor} from './ProductEditor';
 import {
@@ -237,6 +238,7 @@ export function AdminPanel({
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      <Stories auth={auth}/>
       <div className="taste-surface rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EADFD3] pb-4">
           <div className="flex items-center gap-2.5">

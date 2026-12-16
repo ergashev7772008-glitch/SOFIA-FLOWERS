@@ -1,3 +1,4 @@
+import {storyRoutes} from './src/server/stories.ts';
 import {readRewards,award,available,discountFor,type Rewards} from './src/rewards.ts';
 import {replay} from './src/flight.ts';
 import {productImage} from './src/server/product-image.ts';
@@ -543,6 +544,7 @@ export async function createAppServer() {
     next();
   });
 
+  storyRoutes(app);
   app.post('/api/admin/login', requireAdmin, (_req, res) => res.json({ok: true}));
   app.get('/api/admin/recipient', requireAdmin, route(async (_req, res) => {
     res.json({recipient: await getSetting('notify_recipient') || TELEGRAM_ADMIN_CHAT_ID, botConfigured: Boolean(TELEGRAM_BOT_TOKEN)});

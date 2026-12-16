@@ -1,0 +1,153 @@
+import {useEffect,useRef,useState} from 'react';
+import {Plus,X,Pause,Play,Volume2,VolumeX,Trash2} from 'lucide-react';
+
+type Story={id:string;created:number;video:boolean};
+const src=(s:Story)=>'/api/stories/'+s.id;
+const extensions:Record<string,string>={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'};
+function seen(id:string){try{return !!localStorage.getItem('seen:'+id);}catch{return false;}}
+export function Stories({auth}:{auth?:string}){
+  const [items,set]=useState<Story[]>([]);
+  const [current,open]=useState('');
+  const [busy,wait]=useState(false);
+  const [msg,say]=useState('');
+  const input=useRef<HTMLInputElement>(null);
+  const version=useRef(0);
+  async function refresh(){
+    const ticket=++version.current;
+    const r=await fetch('/api/stories',{cache:'no-store'});
+    if(!r.ok)throw Error();
+    const data:Story[]=await r.json();
+    if(version.current===ticket)set(data);
+  }
+  useEffect(()=>{
+    const update=()=>{if(!document.hidden)void refresh().catch(()=>{if(auth)say('Hikoyalar yuklanmadi.');});};
+    update();
+    const timer=setInterval(update,60000);
+    window.addEventListener('focus',update);
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',update);};
+  },[auth]);
+  async function publish(file:File){
+    if(!auth||busy)return;
+    const ext=extensions[file.type];
+    if(!ext||file.size>50*1024*1024||!file.size){say('JPG, PNG, WebP, MP4, MOV yoki WebM tanlang. Ko‘pi bilan 50 MB.');return;}
+    wait(true);say('Yuklanmoqda…');
+    try{
+      const {upload}=await import('@vercel/blob/client');
+      await upload('shop/stories/'+crypto.randomUUID()+'.'+ext,file,{
+        access:'private',contentType:file.type,handleUploadUrl:'/api/admin/story-token',
+        headers:{Authorization:auth},multipart:file.size>5*1024*1024,
+        onUploadProgress:e=>say('Yuklanmoqda · '+Math.round(e.percentage)+'%')
+      });
+      await refresh();say('Hikoya joylandi.');
+    }catch{say('Hikoyani yuklab bo‘lmadi. Panelni yangilab qayta tekshiring.');}
+    finally{wait(false);}
+  }
+  async function remove(id:string){
+    if(!auth||!confirm('Hikoya o‘chirilsinmi?'))return;
+    wait(true);
+    try{
+      const r=await fetch('/api/admin/stories/'+id,{method:'DELETE',headers:{Authorization:auth}});
+      if(!r.ok)throw Error();
+      version.current++;set(old=>old.filter(s=>s.id!==id));say('O‘chirildi.');
+    }catch{say('O‘chirib bo‘lmadi.');}finally{wait(false);}
+  }
+  const index=items.findIndex(s=>s.id===current);
+  if(!auth&&!items.length)return null;
+  return <div className={auth?'mb-5 rounded-2xl bg-white p-4 text-[#542036]':'mb-5 text-[#fff2e9]'}>
+    {auth&&<><h2 className="text-2xl font-semibold">Hikoyalar</h2>
+      <p className="text-sm">24 soat · Rasm yoki video · 50 MB gacha</p>
+      <input type="file" hidden ref={input} accept={Object.keys(extensions).join(',')} onChange={e=>{
+        const file=e.target.files?.[0];e.target.value='';if(file)void publish(file);
+      }}/>
+      <div role="status" className="text-sm">{msg}</div></>}
+    <div aria-label="Hikoyalar" className="flex gap-3 overflow-x-auto py-2">
+      {auth&&<button type="button" disabled={busy} className="flex shrink-0 flex-col items-center gap-1 text-xs" onClick={()=>input.current?.click()}>
+        <span className="grid size-[74px] place-items-center rounded-full border-2 border-dashed border-[#77354d] bg-[#fff3f6]"><Plus/></span>Qo‘shish</button>}
+      {items.map((s,i)=><div key={s.id} className="shrink-0 text-center">
+        <button type="button" aria-label={i+1+'-hikoyani ochish'} onClick={()=>open(s.id)}
+          style={{background:seen(s.id)?'#baa6ad':'linear-gradient(45deg,#ffc982,#fc6497,#ac65db)'}}
+          className="relative block size-[74px] rounded-full p-[3px]">
+          <span className="block size-full overflow-hidden rounded-full border-[3px] border-white bg-[#77354d]">
+          {s.video?<><video src={src(s)+'#t=0.1'} muted playsInline preload="metadata" className="size-full object-cover"/><Play size={22} fill="white" className="absolute left-[26px] top-[26px] text-white"/></>:
+            <img alt="" loading="lazy" src={src(s)} className="size-full object-cover"/>}</span>
+        </button>
+        {auth&&<button type="button" disabled={busy} onClick={()=>remove(s.id)} className="mt-1 inline-flex items-center gap-1 py-2 text-xs"><Trash2 size={14}/>O‘chirish</button>}
+      </div>)}
+    </div>
+    {index>=0&&<Viewer items={items} index={index} open={open}/>}
+  </div>;
+}
+
+function Viewer({items,index,open}:{items:Story[];index:number;open:(id:string)=>void}){
+  const modal=useRef<HTMLDialogElement>(null);
+  const [muted,mute]=useState(true);
+  useEffect(()=>{
+    const el=modal.current!,root=document.documentElement,old=root.style.overflow;
+    root.style.overflow='hidden';el.showModal();
+    return ()=>{el.close();root.style.overflow=old;};
+  },[]);
+  function move(n:number){open(items[Math.max(0,index+n)]?.id||'');}
+  return <dialog ref={modal} aria-label="SOFIA FLOWERS hikoyalari" onCancel={()=>open('')}
+    onKeyDown={e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1);}}
+    style={{position:'fixed',inset:0,width:'100%',height:'100dvh',maxHeight:'100%',maxWidth:'100%',margin:0,padding:0,background:'#130910',color:'white'}}>
+    <Slide key={items[index].id} story={items[index]} move={move} muted={muted} mute={mute} count={items.length} index={index} close={()=>open('')}/>
+  </dialog>;
+}
+
+function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:number)=>void;muted:boolean;mute:(m:boolean)=>void;count:number;index:number;close:()=>void}){
+  const video=useRef<HTMLVideoElement>(null);
+  const [paused,pause]=useState(false),[ready,setReady]=useState(false),[error,fail]=useState(false);
+  const [progress,setProgress]=useState(0);
+  const held=useRef(false),elapsed=useRef(0),start=useRef([0,0,0]);
+  const next=useRef(move);next.current=move;
+  function loaded(){
+    setReady(true);
+    try{localStorage.setItem('seen:'+story.id,'1');}catch{}
+  }
+  useEffect(()=>{
+    const hide=()=>{if(document.hidden)pause(true);};
+    document.addEventListener('visibilitychange',hide);
+    return ()=>document.removeEventListener('visibilitychange',hide);
+  },[]);
+  useEffect(()=>{
+    const v=video.current;
+    if(v){
+      if(paused)v.pause();else v.play().catch(e=>{if(e.name!=='AbortError')pause(true);});
+      return;
+    }
+    if(paused||!ready)return;
+    const timer=setInterval(()=>{
+      if(held.current)return;elapsed.current+=50;setProgress(elapsed.current/6000);
+      if(elapsed.current>=6000){clearInterval(timer);next.current(1);}
+    },50);
+    return ()=>clearInterval(timer);
+  },[paused,ready]);
+  const media="absolute inset-0 size-full object-contain pointer-events-none";
+  return <div className="relative mx-auto h-full max-w-xl overflow-hidden select-none">
+    {story.video?<video ref={video} className={media} playsInline muted={muted} src={src(story)} onLoadedData={loaded}
+      onEnded={()=>move(1)} onError={()=>fail(true)} onTimeUpdate={e=>{const v=e.currentTarget;if(v.duration)setProgress(v.currentTime/v.duration);}}/>:
+      <img alt="SOFIA FLOWERS" src={src(story)} className={media} onLoad={loaded} onError={()=>fail(true)}/>}
+    {(!ready||error)&&<p className="absolute top-1/2 w-full text-center">{error?'Ochilmadi. Keyingisiga o‘tish uchun o‘ng tomonni bosing.':'Yuklanmoqda…'}</p>}
+    <div className="absolute inset-0 touch-none" onPointerDown={e=>{
+      held.current=true;e.currentTarget.setPointerCapture(e.pointerId);start.current=[e.clientX,e.clientY,Date.now()];
+      if(!paused)video.current?.pause();
+    }} onPointerCancel={()=>{held.current=false;pause(true);}} onPointerUp={e=>{
+      held.current=false;
+      const [x,y,t]=start.current,dx=e.clientX-x,dy=e.clientY-y;
+      if(!paused)video.current?.play().catch(()=>pause(true));
+      if(dy>90&&dy>Math.abs(dx))close();
+      else if(Math.abs(dx)>42)move(dx<0?1:-1);
+      else if(Date.now()-t<350)move(x-e.currentTarget.getBoundingClientRect().left<e.currentTarget.clientWidth*.35?-1:1);
+    }}/>
+    <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/80 to-transparent px-3 pb-8" style={{paddingTop:'calc(env(safe-area-inset-top) + 12px)'}}>
+      <div className="flex gap-1">{Array.from({length:count},(_,i)=><div key={i} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35"><div className="h-full origin-left bg-white" style={{transform:'scaleX('+(i<index?1:i===index?progress:0)+')'}}/></div>)}</div>
+      <div className="mt-2 flex items-center">
+        <img src="/sofia-wordmark.svg" alt="SOFIA FLOWERS" width="90"/>
+        <span className="ml-2 mr-auto text-xs">{new Date(story.created).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tashkent'})}</span>
+        {story.video&&<button className="p-3" aria-label={muted?'Ovozni yoqish':'Ovozni o‘chirish'} onClick={()=>mute(!muted)}>{muted?<VolumeX/>:<Volume2/>}</button>}
+        <button className="p-3" aria-label={paused?'Davom etish':'Pauza'} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</button>
+        <button className="p-3" aria-label="Yopish" onClick={close}><X/></button>
+      </div>
+    </div>
+  </div>;
+}

@@ -1,3 +1,4 @@
+import {Stories} from './Stories';
 import {matchesSearch} from '../data/search';
 import {Check, Flower2, Minus, Plus, Search, X} from 'lucide-react';
 import {useDeferredValue,useEffect, useMemo, useRef, useState} from 'react';
@@ -74,6 +75,7 @@ export function CatalogSection({
 
   return (
     <section className="sf-catalog mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-8">
+      <Stories />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="sf-heading">
           <p className="text-[13px] font-medium text-[#77354D]">
