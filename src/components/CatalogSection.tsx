@@ -76,7 +76,7 @@ export function CatalogSection({
     <section className="sf-catalog mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="sf-heading">
-          <p className="text-[13px] font-medium text-[#D95204]">
+          <p className="text-[13px] font-medium text-[#77354D]">
             {telegramUserFirstName
               ? `Salom, ${telegramUserFirstName} · Ish vaqti: 10:00 – 00:00`
               : 'Ish vaqti: 10:00 – 00:00 · 600 000 so‘mdan bepul yetkazish'}
@@ -88,7 +88,7 @@ export function CatalogSection({
 
         <div className="relative w-full lg:w-72">
           <Search
-            className="pointer-events-none absolute left-3.5 z-10 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E5E56]"
+            className="pointer-events-none absolute left-3.5 z-10 top-1/2 h-4 w-4 -translate-y-1/2 text-[#645A57]"
             aria-hidden="true"
           />
           <input
@@ -97,7 +97,7 @@ export function CatalogSection({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Gul yoki rang bo‘yicha qidirish..."
             aria-label="Gullar katalogidan qidirish"
-            className="taste-surface min-h-[44px] w-full rounded-xl pl-10 pr-4 text-sm text-[#241C19] placeholder:text-[#6E5E56]/80 focus:border-[#DF1B62] focus:outline-none focus:ring-2 focus:ring-[#DF1B62]/20"
+            className="taste-surface min-h-[44px] w-full rounded-xl pl-10 pr-4 text-sm text-[#241C19] placeholder:text-[#645A57]/80 focus:border-[#77354D] focus:outline-none focus:ring-2 focus:ring-[#77354D]/20"
           />
         </div>
       </div>
@@ -110,22 +110,22 @@ export function CatalogSection({
 
       {products.length === 0 ? (
         <div className="taste-surface mt-8 rounded-2xl p-10 text-center">
-          <Flower2 className="mx-auto h-9 w-9 text-[#DF1B62]" aria-hidden="true" />
+          <Flower2 className="mx-auto h-9 w-9 text-[#77354D]" aria-hidden="true" />
           <h2 className="font-display mt-3 text-2xl font-semibold text-[#241C19]">
             Yangi mahsulotlar tez orada qo‘shiladi
           </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[#6E5E56]">
+          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[#645A57]">
             Tayyor buketlar katalogi yangilanmoqda. Siz yuboradigan gullar rasmlari va
             narxlari shu yerda ko‘rinadi.
           </p>
         </div>
       ) : filteredProducts.length === 0 ? (
         <div className="taste-surface mt-8 rounded-2xl p-10 text-center">
-          <Flower2 className="mx-auto h-8 w-8 text-[#DF1B62]" aria-hidden="true" />
+          <Flower2 className="mx-auto h-8 w-8 text-[#77354D]" aria-hidden="true" />
           <p className="mt-3 text-base font-medium text-[#241C19]">
             So‘rovingiz bo‘yicha buket topilmadi
           </p>
-          <p className="mt-1 text-sm text-[#6E5E56]">
+          <p className="mt-1 text-sm text-[#645A57]">
             Boshqa narxni tanlang yoki qidiruvni tozalang.
           </p>
           <button
@@ -134,7 +134,7 @@ export function CatalogSection({
               setRange(0);
               setSearchQuery('');
             }}
-            className="taste-btn mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-[#DF1B62] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#C01453]"
+            className="taste-btn mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-[#77354D] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#59253A]"
           >
             Filtrlarni tozalash
           </button>
@@ -142,7 +142,7 @@ export function CatalogSection({
       ) : (
         <div key={selectedCategory} className="sf-grid mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {filteredProducts.map(({product,size},i) => <button key={product.id} type="button" onClick={() => openModal(product,size)}
-            aria-label={product.name + ', '+formatSom(size.price)+' — batafsil'} className="taste-card sf-product overflow-hidden rounded-2xl bg-[#F4EDE4] focus-visible:ring-2 focus-visible:ring-[#DF1B62]">
+            aria-label={product.name + ', '+formatSom(size.price)+' — batafsil'} className="taste-card sf-product overflow-hidden rounded-2xl bg-[#F4EDE4] focus-visible:ring-2 focus-visible:ring-[#77354D]">
             <span className="block overflow-hidden"><img src={product.image} alt={product.name} loading={i<3?'eager':'lazy'} fetchPriority={i===0?'high':'auto'} decoding="async" className="taste-photo aspect-[4/5] w-full object-cover" /></span>
             <strong className="sf-price">{formatSom(size.price)}</strong>
           </button>)}
@@ -177,7 +177,7 @@ export function CatalogSection({
                   />
                 ) : (
                   <div className="flex h-64 w-full flex-1 items-center justify-center md:h-full">
-                    <Flower2 className="h-12 w-12 text-[#DF1B62]" aria-hidden="true" />
+                    <Flower2 className="h-12 w-12 text-[#77354D]" aria-hidden="true" />
                   </div>
                 )}
 
@@ -192,7 +192,7 @@ export function CatalogSection({
                           onClick={() => { setFailedImage(''); setModalImage(imgUrl); }}
                           aria-label={`${activeProduct.name} ${idx + 1}-rasm`}
                           className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${
-                            activeThumb ? 'border-[#DF1B62]' : 'border-[#EADFD3] opacity-75 hover:opacity-100'
+                            activeThumb ? 'border-[#77354D]' : 'border-[#EADFD3] opacity-75 hover:opacity-100'
                           }`}
                         >
                           <img
@@ -211,7 +211,7 @@ export function CatalogSection({
               <div className="flex min-w-0 flex-col p-4 sm:p-6 md:col-span-6">
                 <div className="flex items-start justify-between gap-4 md:pr-10">
                   <div>
-                    <p className="text-xs text-[#D95204] font-medium">
+                    <p className="text-xs text-[#77354D] font-medium">
                       {displayCategory(activeProduct)} · {activeProduct.deliveryTime}
                     </p>
                     <h3
@@ -224,16 +224,16 @@ export function CatalogSection({
 
                 </div>
 
-                <p className="mt-3 text-sm leading-relaxed text-[#6E5E56]">
+                <p className="mt-3 text-sm leading-relaxed text-[#645A57]">
                   {activeProduct.description}
                 </p>
-                <p className="mt-2 text-sm text-[#6E5E56]">Tabiiy gullar rasmdan biroz farq qilishi mumkin. Istasangiz, florist tayyor buket rasmini yuboradi.</p>
+                <p className="mt-2 text-sm text-[#645A57]">Tabiiy gullar rasmdan biroz farq qilishi mumkin. Istasangiz, florist tayyor buket rasmini yuboradi.</p>
 
                 <div className="mt-5">
                   <p className="text-xs font-medium text-[#241C19]">Ranglar uyg‘unligi</p>
                   <div className="mt-2 flex flex-wrap gap-3">
                     {activeProduct.palette.map((swatch) => (
-                      <div key={swatch.name} className="flex items-center gap-2 text-xs text-[#6E5E56]">
+                      <div key={swatch.name} className="flex items-center gap-2 text-xs text-[#645A57]">
                         <span
                           className="h-4 w-4 inline-block shrink-0 rounded-full border border-black/20"
                           style={{backgroundColor: swatch.hex}}
@@ -256,21 +256,21 @@ export function CatalogSection({
                           onClick={() => setModalSizeId(size.id)}
                           className={`sf-option flex min-h-[44px] items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors ${
                             isSelected
-                              ? 'border-[#DF1B62] bg-[#FCE7EF]/60 text-[#241C19]'
-                              : 'border-[#EADFD3] bg-[#F4EDE4]/60 text-[#6E5E56] hover:bg-white'
+                              ? 'border-[#77354D] bg-[#F6E9EC]/60 text-[#241C19]'
+                              : 'border-[#EADFD3] bg-[#F4EDE4]/60 text-[#645A57] hover:bg-white'
                           }`}
                         >
                           <span>
                             <span className="font-medium text-[#241C19]">{size.label}</span>{' '}
-                            <span className="text-xs text-[#6E5E56]">· {size.stemCount}</span>
+                            <span className="text-xs text-[#645A57]">· {size.stemCount}</span>
                           </span>
                           <span className="flex items-center gap-2">
                             {size.originalPrice && size.originalPrice > size.price ? (
                               <>
-                                <span className="rounded-md bg-[#FFF0E4] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#D95204]">
+                                <span className="rounded-md bg-[#F6E9EC] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#77354D]">
                                   {size.discountLabel || '-50%'}
                                 </span>
-                                <span className="tabular-nums text-xs text-[#6E5E56] line-through">
+                                <span className="tabular-nums text-xs text-[#645A57] line-through">
                                   {formatSom(size.originalPrice)}
                                 </span>
                               </>
@@ -278,7 +278,7 @@ export function CatalogSection({
                             <span
                               className={`tabular-nums font-semibold ${
                                 size.originalPrice && size.originalPrice > size.price
-                                  ? 'text-[#DF1B62]'
+                                  ? 'text-[#77354D]'
                                   : 'text-[#241C19]'
                               }`}
                             >
@@ -320,7 +320,7 @@ export function CatalogSection({
                       onAddToCart(activeProduct, activeModalSize, modalQty);
                       setActiveId(null);
                     }}
-                    className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#DF1B62] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#C01453]"
+                    className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#77354D] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#59253A]"
                   >
                     <span className="tabular-nums">
                       Savatga qo‘shish · {formatSom(activeModalSize.price * modalQty)}

@@ -123,7 +123,7 @@ export function Account({onShop}: {onShop: () => void}) {
           />
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#491325_44%,rgba(73,19,37,.9)_54%,transparent_95%)]" />
           <div className="p-5 sm:p-8">
-          <button className="w-full rounded-2xl bg-[#701f40] py-3 mb-5 text-white" onClick={()=>window.dispatchEvent(new Event("show-promo"))}>🐦 Bonuslar va o‘yin</button>
+          <button className="w-full rounded-2xl bg-[#77354D] py-3 mb-5 text-white" onClick={()=>window.dispatchEvent(new Event("show-promo"))}>🐦 Bonuslar va o‘yin</button>
             <div className="flex items-center gap-2 text-sm font-semibold text-rose-100">
               <Flower2 size={19} />
               {user ? 'Ballarim' : 'Sodiqlik dasturi'}
@@ -168,7 +168,7 @@ export function Account({onShop}: {onShop: () => void}) {
                     onClick={onShop}
                     className={
                       press +
-                      ' mt-4 flex items-center gap-2 rounded-full bg-[#aa1649] px-5 py-3 text-sm font-semibold text-white'
+                      ' mt-4 flex items-center gap-2 rounded-full bg-[#77354D] px-5 py-3 text-sm font-semibold text-white'
                     }
                   >
                     Gullarni tanlash <ArrowRight size={16} />
@@ -182,7 +182,7 @@ export function Account({onShop}: {onShop: () => void}) {
                     className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm tabular-nums"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <ShoppingBag className="hidden text-[#a2184a] sm:block" size={19} />
+                      <ShoppingBag className="hidden text-[#77354D] sm:block" size={19} />
                       <div className="min-w-0">
                         <strong className="break-all">{o.orderNumber}</strong>
                         <p className="mt-1 text-xs text-taupe">{o.status}</p>
@@ -191,7 +191,7 @@ export function Account({onShop}: {onShop: () => void}) {
                     <div className="ml-auto text-right">
                       <p className="font-medium">{formatSom(o.total)}</p>
                       {o.points > 0 && (
-                        <p className="mt-1 inline-block rounded-full bg-[#f9dfe7] px-2.5 py-1 text-xs font-bold text-[#92133e]">
+                        <p className="mt-1 inline-block rounded-full bg-[#F6E9EC] px-2.5 py-1 text-xs font-bold text-[#92133e]">
                           +{pointsText(o.points)} ball
                         </p>
                       )}
@@ -276,7 +276,7 @@ export function Account({onShop}: {onShop: () => void}) {
                     <button
                       className={
                         press +
-                        ' flex items-center justify-center gap-2 rounded-xl bg-[#af164d] p-3.5 text-base font-semibold text-white'
+                        ' flex items-center justify-center gap-2 rounded-xl bg-[#77354D] p-3.5 text-base font-semibold text-white'
                       }
                     >
                       <Smartphone size={17} />

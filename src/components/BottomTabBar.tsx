@@ -44,11 +44,11 @@ export function BottomTabBar({
               type="button"
               onClick={() => onSelectTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex min-h-[56px] touch-manipulation flex-col items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#DF1B62] ${
-                isActive ? 'text-[#DF1B62]' : 'text-[#6E5E56] hover:text-[#241C19]'
+              className={`relative flex min-h-[56px] touch-manipulation flex-col items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#77354D] ${
+                isActive ? 'text-[#77354D]' : 'text-[#645A57] hover:text-[#241C19]'
               }`}
             >
-              {tab.id==='cart' && cartCount>0 && <span className="absolute top-0 left-[55%] rounded-full px-1.5 bg-[#ffc2e8] text-[#320e20] text-[10px]">{cartCount>99?'99+':cartCount}</span>}
+              {tab.id==='cart' && cartCount>0 && <span className="absolute top-0 left-[55%] rounded-full px-1.5 bg-[#77354D] text-white text-[10px]">{cartCount>99?'99+':cartCount}</span>}
               <Icon className="h-5 w-5" strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />
               <span className="mt-1 text-[12px] font-medium tracking-tight whitespace-nowrap">
                 {tab.label}

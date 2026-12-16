@@ -9,7 +9,7 @@ type Run = {id:string;seed:number};
 type Status = {periodPoints:number;resetAt:number;code:string;bot?:string;ig:boolean;game:number;instagram?:boolean;telegram?:boolean;run?:Run;added:number};
 const number = (n:number)=>n.toLocaleString('uz-UZ');
 const nextDate=(ms:number)=>new Date(ms).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-const primary = 'block w-full rounded-2xl bg-[#701f40] text-white py-3 font-semibold';
+const primary = 'block w-full rounded-2xl bg-[#77354D] text-white py-3 font-semibold';
 async function request(action:string,data={}) {
   const res=await fetch('/api/rewards',{method:'POST',headers:{...await customerHeaders(),'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
   if (!res.ok) throw Error(String(res.status));
@@ -80,7 +80,7 @@ export function Promo({login}:{login:()=>void}) {
       let high=Math.max(best,score);
       try{high=Math.max(high,Number(localStorage.sfFlightBest)||0);localStorage.sfFlightBest=String(high);}catch{}
       record(high);void submit('finish',{run:run.id,frames,taps});}}/>:
-    round!==null?<div className="text-center p-6 bg-gradient-to-b from-rose-100 to-orange-50">
+    round!==null?<div className="text-center p-6 bg-gradient-to-b from-rose-50 to-white">
       <p className="text-xs tracking-widest">GULZOR PARVOZI</p>
       <h2 className="text-3xl font-serif my-4">{round>=100?'Mukammal parvoz!':'Parvoz yakunlandi'}</h2>
       <div className="text-5xl font-bold">{round}</div>
@@ -93,7 +93,7 @@ export function Promo({login}:{login:()=>void}) {
       <style>{`
         .sfWelcome::backdrop{background:#200d1ba6}
         .sfWelcome[open]{animation:sfReveal .34s cubic-bezier(.22,1,.36,1) both}
-        .sfHero{position:relative;isolation:isolate;overflow:hidden;color:#fff8eb;padding:22px 12px 20px;background:radial-gradient(ellipse at top,#9b4161,#541630 80%)}
+        .sfHero{position:relative;isolation:isolate;overflow:hidden;color:#fff8eb;padding:22px 12px 20px;background:#632C41}
         .sfHero svg{position:absolute;z-index:-1;top:50%;opacity:.46;width:118px;overflow:visible}
         .sfHero ellipse{transform-box:view-box;transform-origin:center;animation:sfBloom 1s ease-out both}
         .sfWelcome .sfOffer{animation:sfRise .32s .08s both;box-shadow:0 5px 14px #6a14320a}
@@ -127,7 +127,7 @@ export function Promo({login}:{login:()=>void}) {
             <span className="sfIcon" style={{background:k==='instagram'?'linear-gradient(35deg,#f79738,#db256c,#7f3de1)':'linear-gradient(45deg,#0978be,#3cb9ed)'}}>{k==='instagram'?<Instagram/>:<Send size={21}/>}</span>
             <span><strong className="block">{k==='instagram'?'Instagram':'Telegram'}</strong>
               <span className="text-xs">{status?.[k]?'✓ Tasdiqlangan':'+20 000 ball'}</span></span>
-            <span className="sfAction" style={{background:k==='instagram'?'#a52353':'#086ca3'}}>{status?.[k]?'Ochish':'Obuna ↗'}</span>
+            <span className="sfAction" style={{background:'#77354D'}}>{status?.[k]?'Ochish':'Obuna ↗'}</span>
           </a>
           {!status?.[k] && <div className="text-sm">
             {opened[k] && status && ((k==='telegram'?status.bot:status.ig)?<div className="mt-2">
@@ -139,7 +139,7 @@ export function Promo({login}:{login:()=>void}) {
         </div>)}
       <p className="text-xs mb-3 leading-relaxed">Obunadan chiqsangiz, tegishli ball va ishlatilmagan chegirma bekor bo‘ladi.</p>
       {!status?.ig && !status?.bot && <p className="text-xs mb-3">Obuna bonuslari tekshiruv yoqilgach beriladi.</p>}
-      <div className="rounded-2xl bg-[#f7e6e8] py-4 px-3 mb-3">
+      <div className="rounded-2xl bg-[#F6E9EC] py-4 px-3 mb-3">
         <h3 className="font-serif text-2xl">🐦 Gulzor parvozi</h3>
         <p className="text-sm my-2">Har 4 ta to‘siq uchun 1 ball. 100 ta to‘siqdan keyin faqat rekord oshadi. Har 15 kunda kamida 4 ta to‘siqdan o‘tgan birinchi parvoz uchun 25 ballgacha beriladi.</p>
         {status && <><p className="text-sm mb-2">{status.resetAt?'Kartochkaga yozildi · '+number(status.periodPoints)+' ball':'Bonus ochiq'}</p>

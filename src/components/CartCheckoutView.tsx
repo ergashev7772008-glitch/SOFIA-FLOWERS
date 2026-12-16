@@ -168,30 +168,30 @@ export function CartCheckoutView({
     return (
       <section className="taste-enter mx-auto max-w-xl px-4 py-8 sm:px-6">
         <div className="taste-surface rounded-2xl p-6 text-center sm:p-8">
-          <CheckCircle2 className="mx-auto h-12 w-12 text-[#DF1B62]" aria-hidden="true" />
+          <CheckCircle2 className="mx-auto h-12 w-12 text-[#77354D]" aria-hidden="true" />
           <h1 className="font-display mt-3 text-3xl font-semibold text-[#241C19]">
             Buyurtma #{confirmedOrder.orderNumber}
           </h1>
-          <p className="mt-2 text-sm text-[#6E5E56]">
+          <p className="mt-2 text-sm text-[#645A57]">
             Rahmat, {confirmedOrder.customerName}! SOFIA FLOWERS floristlari
             gullarni tayyorlashga kirishdi.
           </p>
 
           <div className="mt-6 space-y-2 rounded-xl bg-[#F4EDE4]/90 p-4 text-left text-[13px]">
             <div className="flex justify-between gap-4">
-              <span className="text-[#6E5E56]">Manzil</span>
+              <span className="text-[#645A57]">Manzil</span>
               <span className="text-right font-medium text-[#241C19]">
                 {confirmedOrder.district}, {confirmedOrder.address}
               </span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-[#6E5E56]">Yetkazish vaqti</span>
+              <span className="text-[#645A57]">Yetkazish vaqti</span>
               <span className="font-medium text-[#241C19]">
                 {confirmedOrder.deliverySlot}
               </span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-[#6E5E56]">To‘lov usuli</span>
+              <span className="text-[#645A57]">To‘lov usuli</span>
               <span className="font-medium text-[#241C19]">
                 {confirmedOrder.paymentMethod}
               </span>
@@ -209,7 +209,7 @@ export function CartCheckoutView({
                 setConfirmedOrder(null);
                 onGoToCatalog();
               }}
-              className="taste-btn min-h-[46px] flex-1 rounded-xl bg-[#DF1B62] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#C01453]"
+              className="taste-btn min-h-[46px] flex-1 rounded-xl bg-[#77354D] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#59253A]"
             >
               Katalogga qaytish
             </button>
@@ -223,17 +223,17 @@ export function CartCheckoutView({
     return (
       <section className="taste-enter mx-auto max-w-xl px-4 py-10 sm:px-6">
         <div className="taste-surface rounded-2xl p-10 text-center">
-          <Flower2 className="mx-auto h-10 w-10 text-[#DF1B62]" aria-hidden="true" />
+          <Flower2 className="mx-auto h-10 w-10 text-[#77354D]" aria-hidden="true" />
           <h1 className="font-display mt-3 text-2xl font-semibold text-[#241C19]">
             Savatingiz hozircha bo‘sh
           </h1>
-          <p className="mt-1.5 text-sm text-[#6E5E56]">
+          <p className="mt-1.5 text-sm text-[#645A57]">
             Katalogdan yoqqan buketingizni tanlang yoki o‘zingiz yig‘ing.
           </p>
           <button
             type="button"
             onClick={onGoToCatalog}
-            className="taste-btn mt-5 inline-flex min-h-[46px] items-center rounded-xl bg-[#DF1B62] px-6 py-2.5 text-sm font-medium text-white hover:bg-[#C01453]"
+            className="taste-btn mt-5 inline-flex min-h-[46px] items-center rounded-xl bg-[#77354D] px-6 py-2.5 text-sm font-medium text-white hover:bg-[#59253A]"
           >
             Katalogga o‘tish
           </button>
@@ -245,7 +245,7 @@ export function CartCheckoutView({
   return (
     <section className="taste-enter mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-8">
       <div className="taste-surface max-w-md rounded-2xl px-5 py-4">
-        <p className="text-[13px] font-medium text-[#D95204]">
+        <p className="text-[13px] font-medium text-[#77354D]">
           SOFIA FLOWERS · {items.length} xil mahsulot
         </p>
         <h1 className="font-display mt-1 text-3xl font-semibold tracking-tight text-[#241C19] sm:text-4xl">
@@ -253,12 +253,12 @@ export function CartCheckoutView({
         </h1>
       </div>
 
-      <aside className="mt-4 rounded-2xl border border-rose-200 bg-[#fff2f5] p-4 text-[#621735]">
+      <aside className="mt-4 rounded-2xl border border-rose-200 bg-[#F6E9EC] p-4 text-[#621735]">
         {claimed<2 && <>
           <h2 className="font-semibold">Obuna bo‘lganmisiz? Gullarni arzonroq oling 🌷</h2>
           <p className="my-1 text-sm">Instagram va Telegram’da har bir tasdiqlangan obuna uchun bir martalik 20 000 so‘m chegirma. Jami 40 000 so‘mgacha.</p>
           {!ready && <p className="text-xs">Chegirma faqat obuna tekshiruvi yoqilgach va obuna tasdiqlangach ishlaydi.</p>}
-          <button type="button" onClick={()=>window.dispatchEvent(new Event('show-promo'))} className="my-2 rounded-xl bg-[#701f40] px-4 py-2 text-sm text-white">Obunalarni ko‘rish ↗</button>
+          <button type="button" onClick={()=>window.dispatchEvent(new Event('show-promo'))} className="my-2 rounded-xl bg-[#77354D] px-4 py-2 text-sm text-white">Obunalarni ko‘rish ↗</button>
         </>}
         {coupons>0 && (subtotal>=20000?<label className="flex items-center gap-2 font-semibold">
           <input type="checkbox" checked={apply} onChange={e=>setApply(e.target.checked)}/>
@@ -270,15 +270,15 @@ export function CartCheckoutView({
         <div className="space-y-4 lg:col-span-5">
           <div className="taste-surface rounded-xl p-4 text-[13px]">
             {remainingForFree > 0 ? (
-              <p className="text-[#6E5E56]">
+              <p className="text-[#645A57]">
                 Bepul yetkazib berish uchun yana{' '}
-                <span className="tabular-nums font-semibold text-[#D95204]">
+                <span className="tabular-nums font-semibold text-[#77354D]">
                   {formatSom(remainingForFree)}
                 </span>{' '}
                 qo‘shing.
               </p>
             ) : (
-              <p className="font-medium text-[#DF1B62]">
+              <p className="font-medium text-[#77354D]">
                 Tabriklaymiz! Standart Toshkent kuryeri siz uchun bepul.
               </p>
             )}
@@ -300,7 +300,7 @@ export function CartCheckoutView({
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                      <Flower2 className="h-5 w-5 text-[#DF1B62]" />
+                      <Flower2 className="h-5 w-5 text-[#77354D]" />
                     </div>
                   )}
                 </div>
@@ -309,7 +309,7 @@ export function CartCheckoutView({
                   <p className="truncate text-sm font-semibold text-[#241C19]">
                     {item.name}
                   </p>
-                  <p className="truncate text-[13px] text-[#6E5E56]">{item.variantLabel}</p>
+                  <p className="truncate text-[13px] text-[#645A57]">{item.variantLabel}</p>
                   <p className="tabular-nums mt-1 text-[13px] font-semibold text-[#241C19]">
                     {formatSom(item.unitPrice * item.quantity)}
                   </p>
@@ -320,7 +320,7 @@ export function CartCheckoutView({
                     type="button"
                     onClick={() => onRemoveItem(item.cartKey)}
                     aria-label={`${item.name}ni o‘chirish`}
-                    className="p-1.5 text-[#6E5E56] hover:text-[#DF1B62]"
+                    className="p-1.5 text-[#645A57] hover:text-[#77354D]"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -350,7 +350,7 @@ export function CartCheckoutView({
             ))}
           </div>
 
-          <div className="taste-surface space-y-2 rounded-2xl p-4 text-[13px] text-[#6E5E56]">
+          <div className="taste-surface space-y-2 rounded-2xl p-4 text-[13px] text-[#645A57]">
             <div className="flex justify-between">
               <span>Gullar narxi</span>
               <span className="tabular-nums text-[#241C19]">{formatSom(subtotal)}</span>
@@ -376,18 +376,18 @@ export function CartCheckoutView({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-[13px] font-medium text-[#6E5E56]">Ismingiz *</label>
+                <label className="block text-[13px] font-medium text-[#645A57]">Ismingiz *</label>
                 <input
                   type="text"
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Masalan: Azizbek"
-                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#DF1B62] focus:outline-none"
+                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#77354D] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[13px] font-medium text-[#6E5E56]">
+                <label className="block text-[13px] font-medium text-[#645A57]">
                   Telefon raqamingiz *
                 </label>
                 <input
@@ -396,7 +396,7 @@ export function CartCheckoutView({
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="+998 90 123 45 67"
-                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#DF1B62] focus:outline-none"
+                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#77354D] focus:outline-none"
                 />
               </div>
             </div>
@@ -406,7 +406,7 @@ export function CartCheckoutView({
                 type="checkbox"
                 checked={isSurprise}
                 onChange={(e) => setIsSurprise(e.target.checked)}
-                className="h-4 w-4 rounded border-[#EADFD3] accent-[#DF1B62]"
+                className="h-4 w-4 rounded border-[#EADFD3] accent-[#77354D]"
               />
               <span>Boshqa kishiga sovg‘a (Syurpriz yetkazib berish)</span>
             </label>
@@ -414,7 +414,7 @@ export function CartCheckoutView({
             {isSurprise && (
               <div className="grid grid-cols-1 gap-3 border-t border-[#EADFD3] pt-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-[13px] font-medium text-[#6E5E56]">
+                  <label className="block text-[13px] font-medium text-[#645A57]">
                     Qabul qiluvchi ismi
                   </label>
                   <input
@@ -422,11 +422,11 @@ export function CartCheckoutView({
                     value={recipientName}
                     onChange={(e) => setRecipientName(e.target.value)}
                     placeholder="Masalan: Madina"
-                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#DF1B62] focus:outline-none"
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#77354D] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[13px] font-medium text-[#6E5E56]">
+                  <label className="block text-[13px] font-medium text-[#645A57]">
                     Qabul qiluvchi telefoni
                   </label>
                   <input
@@ -434,7 +434,7 @@ export function CartCheckoutView({
                     value={recipientPhone}
                     onChange={(e) => setRecipientPhone(e.target.value)}
                     placeholder="+998 93 000 00 00"
-                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#DF1B62] focus:outline-none"
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#77354D] focus:outline-none"
                   />
                 </div>
               </div>
@@ -446,7 +446,7 @@ export function CartCheckoutView({
               <h2 className="text-sm font-semibold text-[#241C19]">
                 Yetkazib berish manzili va vaqti (10:00 – 00:00)
               </h2>
-              <span className="rounded-full bg-[#DF1B62]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#DF1B62]">
+              <span className="rounded-full bg-[#77354D]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#77354D]">
                 Faqat Toshkent shahri
               </span>
             </div>
@@ -459,7 +459,7 @@ export function CartCheckoutView({
                 loading="lazy"
               />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EADFD3] bg-[#FBF8F3] px-3 py-2">
-                <span className="text-[11px] text-[#6E5E56]">
+                <span className="text-[11px] text-[#645A57]">
                   {locationPinned
                     ? `Belgilangan joy: ${mapCoords.lat.toFixed(4)}, ${mapCoords.lng.toFixed(4)}`
                     : 'Xaritada o‘z joyingizni belgilang'}
@@ -483,7 +483,7 @@ export function CartCheckoutView({
                       {enableHighAccuracy: true, timeout: 8000}
                     );
                   }}
-                  className="taste-btn rounded-lg bg-[#DF1B62] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#C01453] disabled:opacity-60"
+                  className="taste-btn rounded-lg bg-[#77354D] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#59253A] disabled:opacity-60"
                 >
                   {locating ? 'Aniqlanmoqda...' : 'Mening joylashuvimni belgilash'}
                 </button>
@@ -504,13 +504,13 @@ export function CartCheckoutView({
                     onClick={() => setDeliveryMethodId(opt.id)}
                     className={`taste-btn flex min-h-[48px] items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-[13px] ${
                       active
-                        ? 'border-[#DF1B62] bg-[#FCE7EF]/75'
+                        ? 'border-[#77354D] bg-[#F6E9EC]/75'
                         : 'border-[#EADFD3] bg-white'
                     }`}
                   >
                     <div>
                       <p className="font-semibold text-[#241C19]">{opt.title}</p>
-                      <p className="text-[#6E5E56]">{opt.eta}</p>
+                      <p className="text-[#645A57]">{opt.eta}</p>
                     </div>
                     <span className="tabular-nums font-semibold text-[#241C19]">
                       {effectivePrice === 0 ? 'Bepul' : formatSom(effectivePrice)}
@@ -522,11 +522,11 @@ export function CartCheckoutView({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-[13px] font-medium text-[#6E5E56]">Tuman</label>
+                <label className="block text-[13px] font-medium text-[#645A57]">Tuman</label>
                 <select
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#DF1B62] focus:outline-none"
+                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#77354D] focus:outline-none"
                 >
                   {districts.map((d) => (
                     <option key={d} value={d}>
@@ -536,13 +536,13 @@ export function CartCheckoutView({
                 </select>
               </div>
               <div>
-                <label className="block text-[13px] font-medium text-[#6E5E56]">
+                <label className="block text-[13px] font-medium text-[#645A57]">
                   Yetkazish vaqti
                 </label>
                 <select
                   value={deliverySlot}
                   onChange={(e) => setDeliverySlot(e.target.value)}
-                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#DF1B62] focus:outline-none"
+                  className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#77354D] focus:outline-none"
                 >
                   {deliverySlots.map((slot) => (
                     <option key={slot} value={slot}>
@@ -554,7 +554,7 @@ export function CartCheckoutView({
             </div>
 
             <div>
-              <label className="block text-[13px] font-medium text-[#6E5E56]">
+              <label className="block text-[13px] font-medium text-[#645A57]">
                 Ko‘cha, uy va xonadon *
               </label>
               <input
@@ -563,12 +563,12 @@ export function CartCheckoutView({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Ko‘cha nomi, uy raqami, mo‘ljal"
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#DF1B62] focus:outline-none"
+                className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#77354D] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-[13px] font-medium text-[#6E5E56]">
+              <label className="block text-[13px] font-medium text-[#645A57]">
                 Bepul tabriknoma matni (ixtiyoriy)
               </label>
               <textarea
@@ -576,12 +576,12 @@ export function CartCheckoutView({
                 value={cardMessage}
                 onChange={(e) => setCardMessage(e.target.value)}
                 placeholder="Yurakdan chiqqan iliq tilaklaringiz..."
-                className="mt-1 w-full rounded-xl border border-[#EADFD3] bg-white p-3 text-sm text-[#241C19] focus:border-[#DF1B62] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-[#EADFD3] bg-white p-3 text-sm text-[#241C19] focus:border-[#77354D] focus:outline-none"
               />
             </div>
 
             <div>
-              <p className="text-[13px] font-medium text-[#6E5E56]">To‘lov turi</p>
+              <p className="text-[13px] font-medium text-[#645A57]">To‘lov turi</p>
               <div className="mt-1.5 grid grid-cols-3 gap-2">
                 {(['Click / Payme', 'Naqd (Kuryerga)'] as const).map(
                   (method) => (
@@ -591,7 +591,7 @@ export function CartCheckoutView({
                       onClick={() => setPaymentMethod(method)}
                       className={`taste-btn min-h-[44px] rounded-xl border px-2 py-1.5 text-xs font-medium ${
                         paymentMethod === method
-                          ? 'border-[#D95204] bg-[#D95204] text-white'
+                          ? 'border-[#77354D] bg-[#77354D] text-white'
                           : 'border-[#EADFD3] bg-white text-[#241C19]'
                       }`}
                     >
@@ -603,7 +603,7 @@ export function CartCheckoutView({
             </div>
 
             {errorMsg && (
-              <p className="rounded-xl border border-[#DF1B62]/40 bg-[#FCE7EF] px-3.5 py-2.5 text-[13px] font-medium text-[#DF1B62]">
+              <p className="rounded-xl border border-[#77354D]/40 bg-[#F6E9EC] px-3.5 py-2.5 text-[13px] font-medium text-[#77354D]">
                 {errorMsg}
               </p>
             )}
@@ -611,7 +611,7 @@ export function CartCheckoutView({
             <button
               type="submit"
               disabled={submitting}
-              className="taste-btn flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#DF1B62] px-5 py-3 text-sm font-medium text-white hover:bg-[#C01453] disabled:opacity-60"
+              className="taste-btn flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#77354D] px-5 py-3 text-sm font-medium text-white hover:bg-[#59253A] disabled:opacity-60"
             >
               {submitting
                 ? 'Buyurtma rasmiylashtirilmoqda...'
