@@ -109,7 +109,7 @@ export function CatalogSection({
       <div role="group" aria-label={tr("Narx bo‘yicha saralash, so‘m")} className="sf-filters">
         {[tr("Barchasi"),'300 000 – 500 000','500 000 – 1 000 000',tr("1 000 000 dan yuqori")].map((label,i)=>
           <button key={label} type="button" className="taste-btn" aria-pressed={range===i}
-            onClick={()=>setRange(i===range?0:i)}>{label}</button>)}
+            onClick={e=>{setRange(i===range?0:i);e.currentTarget.scrollIntoView({inline:"nearest",block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}}>{label}</button>)}
       </div>
 
       {products.length === 0 ? (
@@ -133,7 +133,7 @@ export function CatalogSection({
           >{tr(" Filtrlarni tozalash ")}</button>
         </div>
       ) : (
-        <div key={tr(selectedCategory)} className="sf-grid mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+        <div key={selectedCategory+range} className="sf-grid mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {filteredProducts.map(({product,size},i) => <button key={product.id} type="button" onClick={() => openModal(product,size)}
             aria-label={product.name + ', '+formatSom(size.price)+tr(" — batafsil")} className="taste-card sf-product overflow-hidden rounded-2xl bg-[#F4EDE4] focus-visible:ring-2 focus-visible:ring-[#77354D]">
             <span className="block overflow-hidden"><img src={product.image} alt={product.name} loading={i<3?'eager':'lazy'} fetchPriority={i===0?'high':'auto'} decoding="async" className="taste-photo aspect-[4/5] w-full object-cover" /></span>
@@ -183,7 +183,7 @@ export function CatalogSection({
                           key={imgUrl}
                           type="button"
                           onClick={() => { setFailedImage(''); setModalImage(imgUrl); }}
-                          aria-label={`${activeProduct.name} ${idx + 1}-rasm`}
+                          aria-label={`${activeProduct.name} · ${document.documentElement.lang==='ru'?'Фото '+(idx+1):(idx+1)+'-rasm'}`}
                           className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${
                             activeThumb ? 'border-[#77354D]' : 'border-[#EADFD3] opacity-75 hover:opacity-100'
                           }`}

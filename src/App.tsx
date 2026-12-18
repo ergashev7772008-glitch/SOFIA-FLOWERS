@@ -37,6 +37,12 @@ export default function App() {
     window.addEventListener('show-promo',open);
     return ()=>window.removeEventListener('show-promo',open);
   },[]);
+  const [added,notifyAdded]=useState(0);
+  useEffect(()=>{
+    if(!added)return;
+    const timer=setTimeout(()=>notifyAdded(0),2600);
+    return ()=>clearTimeout(timer);
+  },[added]);
   const [auth, setAuth] = useState('');
   const revision = useRef(0);
   const [products, setProducts] = useState<BouquetProduct[]>(BOUQUET_CATALOG);
@@ -133,6 +139,7 @@ export default function App() {
     size: BouquetSizeOption,
     quantity: number
   ) => {
+    notifyAdded(n=>n+1);
     const cartKey = `${product.id}::${size.id}`;
     setCart((prev) => {
       const existing = prev.find((it) => it.cartKey === cartKey);
@@ -223,6 +230,14 @@ export default function App() {
           cartCount={cartCount}
         />
 
+        <div role="status" aria-live="polite">
+          {!!added && ['catalog','sale','premium'].includes(activeTab) &&
+            <button key={added} className="sf-receipt" onClick={()=>{notifyAdded(0);handleSelectTab('cart')}}>
+              <span aria-hidden="true">✓</span>
+              {lang==='ru'?'Добавлено в корзину':'Savatga qo‘shildi'}
+              <b>{lang==='ru'?'Перейти':'Ochish'} →</b>
+            </button>}
+        </div>
         <main className={activeTab === 'admin' ? 'pb-10' : 'pb-24'}>
           {(activeTab === 'catalog'||activeTab==='sale'||activeTab==='premium') && (
             <CatalogSection

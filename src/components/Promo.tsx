@@ -136,7 +136,7 @@ export function Promo({login}:{login:()=>void}) {
       <div className="rounded-2xl border border-rose-100 bg-white mb-3 p-4">
         <h3 className="font-semibold">{tr('Do‘stingizni taklif qiling')} · +5 000</h3>
         <p className="my-2 text-sm">{tr('Do‘stingiz havola orqali kirib, o‘z hisobidan bergan ilk buyurtmasi yetkazilgach, sizga ball beriladi.')}</p>
-        <button className={primary} disabled={!guest&&!info} onClick={guest?login:invite}>{tr('Havolani ulashish')} ↗</button>
+        <button className={primary+" sf-invite"} disabled={!guest&&!info} onClick={guest?login:invite}>{tr('Havolani ulashish')} ↗</button>
         <p role="status" className="break-all select-all">{tr(copy)}</p>
       </div>
       <p className="text-sm mb-3">{tr('Buyurtma yetkazilgach, gullar qiymatining 10 foizi ball bo‘lib qo‘shiladi.')}</p>
@@ -164,7 +164,7 @@ export function Promo({login}:{login:()=>void}) {
         <p className="text-sm my-2">{tr("Har 4 ta to‘siq uchun 1 ball. 100 ta to‘siqdan keyin faqat rekord oshadi. Har 15 kunda kamida 4 ta to‘siqdan o‘tgan birinchi parvoz uchun 25 ballgacha beriladi.")}</p>
         {status && <><p className="text-sm mb-2">{status.resetAt?tr("Kartochkaga yozildi · ")+number(status.periodPoints)+tr(' ball'):tr("Bonus ochiq")}</p>
           {!!status.resetAt && <p className="text-xs mb-3">{tr("Keyingi bonus · ")}{new Date(status.resetAt).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>}
-          <button className={primary} disabled={busy} onClick={()=>submit('start')}>{tr("O‘ynash")}</button></>}
+          <button className={primary+" sf-play"} disabled={busy} onClick={()=>submit('start')}>{tr("O‘ynash")}</button></>}
         {guest&&<button className={primary} onClick={login}>{tr("O‘ynash")}</button>}
       </div>
       <p role="status" className="text-sm mb-2">{busy?tr("Kuting…"):msg}</p>

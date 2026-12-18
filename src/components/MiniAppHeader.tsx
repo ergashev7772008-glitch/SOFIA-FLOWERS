@@ -66,9 +66,10 @@ export function MiniAppHeader({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button className="rounded-full border border-rose-200 px-3 py-2 text-xs font-bold text-[#77354D]" aria-label={lang==='uz'?'Русский':'O‘zbekcha'} onClick={()=>selectLanguage(lang==='uz'?'ru':'uz')}>{lang==='uz'?'RU':'UZ'}</button>
+          <button className="sf-language rounded-full border border-rose-200 px-3 py-2 text-xs font-bold text-[#77354D]" aria-label={lang==='uz'?'Русский':'O‘zbekcha'} onClick={()=>selectLanguage(lang==='uz'?'ru':'uz')}>{lang==='uz'?'RU':'UZ'}</button>
           <button
             type="button"
+            aria-label={tr('Savat')+' · '+cartCount}
             onClick={() => onSelectTab('cart')}
             className={`taste-btn inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#77354D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF8F3] ${
               activeTab === 'cart'
