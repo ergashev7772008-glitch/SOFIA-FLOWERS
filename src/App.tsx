@@ -248,7 +248,7 @@ export default function App() {
             />
           )}
 
-          {activeTab==='free' && <Promo login={()=>handleSelectTab('account')}/>}
+          {activeTab==='free' && <Promo shop={()=>handleSelectTab('catalog')} login={()=>handleSelectTab('account')}/>}
           {activeTab === 'account' && <Account onShop={() => handleSelectTab('catalog')}/>}
           {activeTab === 'admin' && (
             <AdminPanel auth={auth} onUnlock={setAuth}
