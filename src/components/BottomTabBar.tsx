@@ -43,7 +43,7 @@ export function BottomTabBar({
           return (
             <button
               key={tab.id} data-tab={tab.id}
-              type="button"
+              type="button" title={tab.label}
               onClick={() => onSelectTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
               className={`relative flex min-h-[56px] touch-manipulation flex-col items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#77354D] ${
@@ -51,7 +51,7 @@ export function BottomTabBar({
               }`}
             >
               {tab.id==='cart' && cartCount>0 && <span className="absolute top-0 left-[55%] rounded-full px-1.5 bg-[#77354D] text-white text-[10px]">{cartCount>99?'99+':cartCount}</span>}
-              <Icon className="h-5 w-5" strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />
+              <Icon className="h-5 w-5" strokeWidth={isActive ? 2.3 : 1.7} aria-hidden="true" />
               <span className="mt-1 text-[12px] font-medium tracking-tight whitespace-nowrap">
                 {tab.label}
               </span>

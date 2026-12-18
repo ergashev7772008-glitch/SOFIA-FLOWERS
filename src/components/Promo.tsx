@@ -1,15 +1,15 @@
 import {tr} from '../locale';
 import {limit,flightPoints} from '../rewards';
 import {useEffect,useRef,useState} from 'react';
-import {Instagram,Send} from 'lucide-react';
+import {Instagram,Send,ChevronDown,Play,Users,Flower2,Share2,ArrowRight,Copy} from 'lucide-react';
 import {customerHeaders} from '../customerAuth';
 import {flight} from '../flight';
 
 type Social = 'instagram'|'telegram';
 type Run = {id:string;seed:number};
-type Status = {periodPoints:number;resetAt:number;code:string;bot?:string;ig:boolean;game:number;instagram?:boolean;telegram?:boolean;run?:Run;added:number};
+type Status = {discountCount:number;periodPoints:number;resetAt:number;code:string;bot?:string;ig:boolean;game:number;instagram?:boolean;telegram?:boolean;run?:Run;added:number};
 const number = (n:number)=>n.toLocaleString('uz-UZ');
-const nextDate=(ms:number)=>new Date(ms).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const nextDate=(ms:number)=>new Date(ms).toLocaleString(document.documentElement.lang==='ru'?'ru-RU':'uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const primary = 'block w-full rounded-2xl bg-[#77354D] text-white py-3 font-semibold';
 async function request(action:string,data={}) {
   const res=await fetch('/api/rewards',{method:'POST',headers:{...await customerHeaders(),'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
@@ -17,8 +17,10 @@ async function request(action:string,data={}) {
   return await res.json() as Status;
 }
 
-export function Promo({login}:{login:()=>void}) {
-  const [info,update]=useState<{invite:string;referrals:number;orders:{points:number}[]}|null>(null);
+export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
+  const [panel,changePanel]=useState('');
+  const t=(uz:string,ru:string)=>typeof document!=='undefined'&&document.documentElement.lang==='ru'?ru:uz;
+  const [info,update]=useState<{points:number;social:number;used:number;invite:string;referrals:number;orders:{points:number}[]}|null>(null);
   const [copy,copied]=useState('');
   async function invite(){
     if(!info)return;
@@ -29,7 +31,6 @@ export function Promo({login}:{login:()=>void}) {
     }catch(e){if((e as Error).name!=='AbortError')copied(url)}
   }
   const links={instagram:'https://www.instagram.com/sofiafloweers/',telegram:'https://t.me/sofia_flowerss'};
-  const [opened,mark]=useState<Partial<Record<Social,boolean>>>({});
   const [status,set]=useState<Status|null>(null);
   const [round,summary]=useState<number|null>(null);
   const [best,record]=useState(0);
@@ -69,7 +70,8 @@ export function Promo({login}:{login:()=>void}) {
     try {
       const result=await request(action,data);
       set(result);
-      if(action==='start') {summary(null);play(result.run!);}
+      if(action!=='start')void customerHeaders().then(headers=>fetch('/api/account',{headers,cache:'no-store'})).then(res=>res.ok?res.json():null).then(data=>{if(data)update(data)}).catch(()=>{});
+      if(action==='start') {changePanel('');summary(null);play(result.run!);window.scrollTo(0,0);}
       else {
         say(result.added?'+'+number(result.added)+tr(" ball kartochkangizga qo‘shildi!"):action==='finish' && result.resetAt?tr("Rekord uchun parvoz. Bu davr bonusi allaqachon olingan."):action==='finish'?tr("1 ball uchun kamida 4 ta to‘siqdan o‘ting."):tr("Yana urinib ko‘ring."));
         window.dispatchEvent(new Event('refresh-points'));
@@ -81,8 +83,8 @@ export function Promo({login}:{login:()=>void}) {
     finally {wait(false);}
   }
   const purchases=info?.orders.reduce((sum,o)=>sum+o.points,0)??0;
-  const social=(Number(!!status?.instagram)+Number(!!status?.telegram))*20000;
-  const total=purchases+social+(info?.referrals??0)+(status?.game??0);
+  const social=info?.social??0;
+  const total=info?.points??0;
   return <section className="sfWelcome mx-auto mt-4 max-w-lg rounded-3xl overflow-hidden bg-[#fff9f3] text-[#491325]">
     {run?<Garden run={run} remaining={status?.resetAt?0:limit} finish={(frames,taps,score)=>{
       summary(score);play(null);
@@ -98,76 +100,126 @@ export function Promo({login}:{login:()=>void}) {
       {status && <button disabled={busy} className={primary} onClick={()=>submit('start')}>{tr("Qayta o‘ynash")}</button>}
       {status?.resetAt ? <p className="text-xs mt-3">{tr("Keyingi bonus · ")}{nextDate(status.resetAt)}</p> : null}
       <button disabled={busy} className="mt-4 underline" onClick={()=>{summary(null);say('');}}>{tr("Bonuslarga qaytish")}</button>
-    </div>:<div className="text-center relative">
+    </div>:<div className="club">
       <style>{`
-                .sfWelcome{animation:sfReveal .34s cubic-bezier(.22,1,.36,1) both}
-        .sfHero{position:relative;isolation:isolate;overflow:hidden;color:#fff8eb;padding:22px 12px 20px;background:#632C41}
-        .sfHero svg{position:absolute;z-index:-1;top:50%;opacity:.46;width:118px;overflow:visible}
-        .sfHero ellipse{transform-box:view-box;transform-origin:center;animation:sfBloom 1s ease-out both}
-        .sfWelcome .sfOffer{animation:sfRise .32s .08s both;box-shadow:0 5px 14px #6a14320a}
-        .sfWelcome .sfOffer+.sfOffer{animation-delay:.14s}
-        .sfOffer>a{display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;color:#45152a}
-        .sfOffer a:active{transform:scale(.98)}
-        .sfOffer .sfIcon{display:grid;place-items:center;flex:none;color:white;width:42px;height:42px;border-radius:15px}
-        .sfOffer .sfAction{margin-left:auto;padding:9px 12px;font-size:13px;border-radius:999px;color:white;font-weight:600}
-        @keyframes sfReveal{from{opacity:0;transform:translateY(24px) scale(.93)}to{opacity:1;transform:none}}
-        @keyframes sfRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-        @keyframes sfBloom{from{opacity:0;scale:.1}to{opacity:1;scale:1}}
-        @media(prefers-reduced-motion:reduce){.sfWelcome,.sfHero ellipse,.sfWelcome .sfOffer{animation:none}}
-        @media(max-width:370px){.sfOffer .sfAction{padding:8px;font-size:11px}.sfOffer .sfIcon{width:32px;height:34px}.sfOffer>a{gap:6px}}
+        .club{background:#fffaf6;color:#47162a;font-size:14px;line-height:1.5}
+        .club-top{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(118deg,#681b39,#933e5d);padding:22px;color:#fff7f2}
+        .club-top>svg{position:absolute;z-index:-1;right:-34px;top:-20px;width:170px;color:#ffc9ad;opacity:.58}
+        .club-top h1,.club-game h2,.club-list h2{font:600 26px/1.12 Georgia,serif;letter-spacing:-.025em}
+        .club-top h1{max-width:80%;margin:7px 0 12px;font-size:clamp(26px,6vw,34px)}
+        .club-top p{max-width:76%;margin-bottom:14px}
+        .club-kicker{font-size:11px;font-weight:700;letter-spacing:.15em;color:#ffdfd2}
+        .club button,.club a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:24px;font-weight:650;padding:9px 16px;line-height:1.3}
+        .club button:disabled{opacity:.6}
+        .club .cream{background:#fff3e4;color:#641835}
+        .club .wine{background:#762646;color:white}
+        .club .outline{border:1px solid #d8b1bf;background:white;color:#772449}
+        .club .receipt{border-top:1px solid #ffffff47;padding-top:10px}
+        .club summary{cursor:pointer;font-weight:600;padding:6px 0}
+        .club dl>div{display:flex;justify-content:space-between;padding-top:5px}
+        .club dd{font-weight:700;font-variant-numeric:tabular-nums}
+        .club-list{padding:16px}
+        .club-list h2{font-size:23px;margin:5px 0 12px}
+        .club-row{border-bottom:1px solid #eadbd8}
+        .club-toggle{width:100%;text-align:left;padding:14px 0!important;display:grid!important;grid-template-columns:42px minmax(0,1fr) 18px;border-radius:10px!important;column-gap:12px!important}
+        .club-toggle strong,.club-toggle small{display:block}
+        .club-toggle strong{font-size:15px}
+        .club-toggle small{font-size:13px;margin-top:4px;color:#8e3151;font-weight:600}
+        .club-toggle[aria-expanded=true]>svg{rotate:180deg}
+        .club-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:15px;color:white}
+        .club-body{padding:0 3px 16px;color:#674554}
+        .club-body p{margin-bottom:10px}
+        .club-body a,.club-body button{margin:0 4px 6px 0}
+        .club-game{position:relative;overflow:hidden;isolation:isolate;padding:18px;margin:0 0 22px;border-radius:20px;background:linear-gradient(115deg,#fae6ea,#f4ceda)}
+        .club-game h2{margin:0 0 6px;max-width:74%}
+        .club-game p{max-width:72%;margin-bottom:12px}
+        .club-game>svg{position:absolute;right:4%;top:20px;z-index:-1;width:24%;height:auto}
+        .club-game details{margin-top:5px;font-size:13px}
+        .club-note{font-size:13px;background:#f8e8ea;border-radius:12px;padding:10px;margin-top:8px}
+        @media(prefers-reduced-motion:no-preference){
+          .club-body,.club-game details[open] div{animation:clubIn .22s ease-out}
+          .club-toggle>svg{transition:rotate .24s ease}
+          .club-game>svg{animation:birdUp 1.9s ease-in-out 2 alternate}
+          @keyframes clubIn{from{opacity:0;transform:translateY(-5px)}}
+          @keyframes birdUp{to{transform:translateY(6px) rotate(5deg)}}
+        }
       `}</style>
-      <div className="sfHero">
-        {[0,1].map(i=><svg aria-hidden="true" key={i} viewBox="0 0 120 120" style={i?{right:-64,top:-28}:{left:-60,top:42}}>
-          {Array.from({length:12},(_,j)=><g key={j} transform={'rotate('+j*30+' 60 60)'}>
-            <ellipse cx="60" cy="32" rx="13" ry="30" stroke="#ffdcaf" fill="#f2a7b62a" style={{animationDelay:j*32+'ms'}}/>
-          </g>)}
-          <circle cx="60" cy="60" r="10" fill="#ffdcaf"/>
-        </svg>)}
-        <img className="mx-auto" src="/sofia-wordmark.svg" alt="SOFIA FLOWERS" width="128" height="52"/>
-        <h2 className="text-sm mt-2">{tr('Bepul')} · {tr('Ballarim')}</h2>
-        <p className="font-serif text-4xl my-2" aria-live="polite">{status&&info?number(total):'—'} {tr('ball')}</p>
-        {status&&info&&<div className="grid grid-cols-2 gap-2 px-2 text-xs">
-          {[[tr('Xaridlar'),purchases],[tr('Takliflar'),info.referrals],[tr('Obunalar'),social],[tr('O‘yin'),status.game]].map(([label,n])=>
-            <div key={label} className="rounded-xl bg-white/15 p-2">{label} <b>{number(Number(n))}</b></div>)}
-        </div>}
+      <div className="club-top">
+        <svg viewBox="0 0 160 160" fill="none" aria-hidden="true">
+          {Array.from({length:16},(_,i)=><ellipse key={i} cx="80" cy="47" rx="13" ry="37" transform={'rotate('+i*22.5+' 80 80)'} stroke="currentColor"/>)}
+          <circle cx="80" cy="80" r="13" fill="#ffd69c"/>
+        </svg>
+        <span className="club-kicker">SOFIA · {t('BONUSLAR','БОНУСЫ')}</span>
+        {guest?<>
+          <h1>{t('Ball yig‘ing','Копите баллы')}</h1>
+          <p>{t('Ballar hisobingizga yozilishi uchun avval kiring.','Войдите, чтобы баллы зачислялись на ваш счёт.')}</p>
+          <button className="cream" onClick={login}>{t('Hisobga kirish','Войти')} <ArrowRight size={17}/></button>
+        </>:status&&info?<>
+          <h1 aria-live="polite">{number(total)} {tr('ball')}</h1>
+          <p>{tr('1 ball = 1 so‘m. Yetkazish haqi alohida.')}</p>
+          <details className="receipt">
+            <summary>{t('Ballar qayerdan keldi?','За что начислены баллы?')}</summary>
+            <dl>{[[tr('Xaridlar'),purchases],[tr('Takliflar'),info.referrals],[tr('Obunalar'),social],[tr('O‘yin'),status.game],[t('Ishlatilgan asosiy ballar','Списано основных баллов'),-info.used]].map(([label,n])=>
+              <div key={label}><dt>{label}</dt><dd>{number(Number(n))}</dd></div>)}</dl>
+          </details>
+        </>:<h1>{msg||tr('Kuting…')}</h1>}
       </div>
-      <div className="p-4">
-      {guest&&<button className={primary+' mb-3'} onClick={login}>{tr('Ball olish uchun kirish')}</button>}
-      <div className="rounded-2xl border border-rose-100 bg-white mb-3 p-4">
-        <h3 className="font-semibold">{tr('Do‘stingizni taklif qiling')} · +5 000</h3>
-        <p className="my-2 text-sm">{tr('Do‘stingiz havola orqali kirib, o‘z hisobidan bergan ilk buyurtmasi yetkazilgach, sizga ball beriladi.')}</p>
-        <button className={primary} disabled={!guest&&!info} onClick={guest?login:invite}>{tr('Havolani ulashish')} ↗</button>
-        <p role="status" className="break-all select-all">{tr(copy)}</p>
-      </div>
-      <p className="text-sm mb-3">{tr('Buyurtma yetkazilgach, gullar qiymatining 10 foizi ball bo‘lib qo‘shiladi.')}</p>
-      <h3 className="font-semibold mb-2">{tr('Obunalar')} · {tr('40 000 so‘mgacha chegirma oling')}</h3>
-      {(['instagram','telegram'] as const).map(k=>
-        <div key={k} className="sfOffer rounded-2xl bg-white border border-rose-100 p-3 mb-2">
-          <a href={links[k]} target="_blank" rel="noopener noreferrer" onClick={()=>mark({...opened,[k]:true})}>
-            <span className="sfIcon" style={{background:k==='instagram'?'linear-gradient(35deg,#f79738,#db256c,#7f3de1)':'linear-gradient(45deg,#0978be,#3cb9ed)'}}>{k==='instagram'?<Instagram/>:<Send size={21}/>}</span>
-            <span><strong className="block">{k==='instagram'?'Instagram':'Telegram'}</strong>
-              <span className="text-xs">{status?.[k]?tr("✓ Tasdiqlangan"):tr("+20 000 ball")}</span></span>
-            <span className="sfAction" style={{background:'#77354D'}}>{status?.[k]?tr("Ochish"):tr("Obuna ↗")}</span>
-          </a>
-          {!status?.[k] && <div className="text-sm">
-            {opened[k] && status && ((k==='telegram'?status.bot:status.ig)?<div className="mt-2">
-              <button className="font-mono select-all" onClick={()=>navigator.clipboard?.writeText(status.code)}> {status.code} </button>
-              <p>{tr("Kodni nusxalab ")}<a className="underline" target="_blank" rel="noopener noreferrer" href={k==='telegram'?'https://t.me/'+status.bot:links.instagram}>{k==='telegram'?tr('botga'):tr("Instagram Direct’ga")}</a>{tr(" yuboring.")}</p>
-              <button disabled={busy} className="font-bold p-2" onClick={()=>submit(k,{code:status.code})}>{tr("Obunani tekshirish")}</button>
-            </div>:<p>{tr("Avtomatik tekshiruv hali ulanmagan.")}</p>)}
-          </div>}
-        </div>)}
-      <p className="text-xs mb-3 leading-relaxed">{tr("Obunadan chiqsangiz, tegishli ball va ishlatilmagan chegirma bekor bo‘ladi.")}</p>
-      {!status?.ig && !status?.bot && <p className="text-xs mb-3">{tr("Obuna bonuslari tekshiruv yoqilgach beriladi.")}</p>}
-      <div className="rounded-2xl bg-[#F6E9EC] py-4 px-3 mb-3">
-        <h3 className="font-serif text-2xl">{tr("🐦 Gulzor parvozi")}</h3>
-        <p className="text-sm my-2">{tr("Har 4 ta to‘siq uchun 1 ball. 100 ta to‘siqdan keyin faqat rekord oshadi. Har 15 kunda kamida 4 ta to‘siqdan o‘tgan birinchi parvoz uchun 25 ballgacha beriladi.")}</p>
-        {status && <><p className="text-sm mb-2">{status.resetAt?tr("Kartochkaga yozildi · ")+number(status.periodPoints)+tr(' ball'):tr("Bonus ochiq")}</p>
-          {!!status.resetAt && <p className="text-xs mb-3">{tr("Keyingi bonus · ")}{new Date(status.resetAt).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>}
-          <button className={primary} disabled={busy} onClick={()=>submit('start')}>{tr("O‘ynash")}</button></>}
-        {guest&&<button className={primary} onClick={login}>{tr("O‘ynash")}</button>}
-      </div>
-      <p role="status" className="text-sm mb-2">{busy?tr("Kuting…"):msg}</p>
+      <div className="club-list">
+        <div className="club-game">
+          <svg viewBox="0 0 110 112" aria-hidden="true">
+            <circle cx="58" cy="55" r="45" fill="#fff8ec"/>
+            <path d="M4 50Q23 47 40 39Q75 23 91 52Q77 90 41 76L21 87L24 68Z" fill="#9e3055"/>
+            <path d="M67 54Q81 46 91 52Q82 80 52 78Z" fill="#ff9c87"/>
+            <path d="M61 53Q40 12 9 20Q21 60 61 53" fill="#ec6682"/>
+            <path d="M89 48L108 55L89 59Z" fill="#cf8529"/>
+            <circle cx="78" cy="45" r="4" fill="#311126"/>
+            <path d="M22 37Q34 48 49 48" fill="none" stroke="#ffc5c0" strokeWidth="3"/>
+            <path d="M84 4L87 12L95 15L87 18L84 26L81 18L73 15L81 12Z" fill="#d89032"/>
+          </svg>
+          <h2>{t('Gulzor parvozi','Полёт над цветами')}</h2>
+          <p>{status?.resetAt?t('Rekord uchun o‘ynang','Играйте на рекорд'):t('Har 4 ta to‘siq uchun 1 ball. Jami 25 ballgacha.','1 балл за каждые 4 препятствия. До 25 баллов.')}</p>
+          <button className="wine" disabled={busy||(!guest&&!status)} onClick={guest?login:()=>{changePanel('');void submit('start')}}><Play size={16} fill="currentColor"/>{guest?t('Kirib o‘ynash','Войти и играть'):tr('O‘ynash')}</button>
+          {!!status?.resetAt&&<div className="mt-2">{tr('Keyingi bonus · ')}{nextDate(status.resetAt)}</div>}
+          <details><summary>{t('Qanday o‘ynaladi?','Как играть?')}</summary><div>{t('Ekranga bosib qushni uchiring. Har 15 kunda kamida 4 ta to‘siqdan o‘tgan birinchi parvozingizga ball beriladi.','Касайтесь экрана, чтобы птица взлетала. Раз в 15 дней баллы начисляются за первый полёт с 4 и более препятствиями.')}</div></details>
+          {(!panel||!status)&&msg&&<div role="status">{msg}</div>}
+        </div>
+        <h2>{t('Yana qanday ball olaman?','Как ещё получить баллы?')}</h2>
+        {(['instagram','telegram','invite','order'] as const).map(k=>{
+          const isSocial=k==='instagram'||k==='telegram';
+          const confirmed=isSocial&&status?.[k];
+          const active=k==='telegram'?status?.bot:status?.ig;
+          const Icon={instagram:Instagram,telegram:Send,invite:Users,order:Flower2}[k];
+          const title={instagram:'Instagram',telegram:'Telegram',invite:t('Do‘st taklif qilish','Пригласить друга'),order:t('Gul xarid qilish','Купить цветы')}[k];
+          const tint={instagram:'linear-gradient(45deg,#e67836,#ca2264,#8334bd)',telegram:'#137bb0',invite:'#89416c',order:'#317962'}[k];
+          const reward=k==='order'?t('Xarid qiymatining 10 foizi ball bo‘ladi','10% от покупки баллами'):k==='invite'?t('+5 000 ball','+5 000 балл.'):confirmed?tr('✓ Tasdiqlangan'):status&&!active?t('Tekshiruv ulanmagan','Проверка недоступна'):t('Obuna uchun +20 000 ball','За подписку +20 000 балл.');
+          return <div key={k} className="club-row">
+            <button className="club-toggle" aria-expanded={panel===k} aria-controls={'task-'+k} onClick={()=>{changePanel(panel===k?'':k);say('');copied('')}}>
+              <span className="club-icon" style={{background:tint}}><Icon size={22}/></span>
+              <span><strong>{title}</strong><small>{reward}</small></span><ChevronDown size={18}/>
+            </button>
+            <div hidden={panel!==k} id={'task-'+k} className="club-body">
+            {k==='invite'?<>
+              <p>{tr('Do‘stingiz havola orqali kirib, o‘z hisobidan bergan ilk buyurtmasi yetkazilgach, sizga ball beriladi.')}</p>
+              <button className="wine" disabled={!guest&&!info} onClick={guest?login:invite}>{guest?t('Kirib taklif qilish','Войти и пригласить'):tr('Havolani ulashish')} <Share2 size={16}/></button>
+            </>:k==='order'?<>
+              <p>{t('Hisobingizdan buyurtma bering. Masalan, 200 000 so‘mlik gullar yetkazilgach, 20 000 ball olasiz. Yetkazish haqi hisobga kirmaydi.','Закажите из своего профиля. За цветы на 200 000 сум после доставки вы получите 20 000 баллов. Стоимость доставки не учитывается.')}</p>
+              <button className="wine" onClick={guest?login:shop}>{guest?t('Hisobga kirish','Войти'):tr('Gullarni tanlash')} <ArrowRight size={17}/></button>
+            </>:<>
+              <p>{confirmed?tr('Obunadan chiqsangiz, tegishli ball va ishlatilmagan chegirma bekor bo‘ladi.'):guest?t('Avval kiring. Obuna tasdiqlansa, bir marta 20 000 ball olasiz.','Войдите. За подтверждённую подписку вы получите 20 000 баллов один раз.'):active?t('1. Obuna bo‘ling va shu yerga qayting.','1. Подпишитесь и вернитесь сюда.'):tr('Avtomatik tekshiruv hali ulanmagan.')}</p>
+              {guest?<button className="wine" onClick={login}>{t('Hisobga kirish','Войти')}</button>:<a className="outline" target="_blank" rel="noopener noreferrer" href={links[k]}>{title} ↗</a>}
+              {status&&active&&!confirmed&&<>
+                <p>{t('2. Kodni nusxalang va yuboring.','2. Скопируйте и отправьте код.')}</p>
+                <button className="outline select-all" onClick={async()=>{try{await navigator.clipboard.writeText(status.code);copied(t('Kod nusxalandi','Код скопирован'))}catch{copied(status.code)}}}><Copy size={16}/>{status.code}</button>
+                <a className="outline" target="_blank" rel="noopener noreferrer" href={k==='telegram'?'https://t.me/'+status.bot:links.instagram}>{k==='telegram'?t('Botga yuborish','Отправить боту'):'Instagram Direct'} ↗</a>
+                <button className="wine" disabled={busy} onClick={()=>submit(k,{code:status.code})}>3. {tr('Obunani tekshirish')}</button>
+              </>}
+            </>}
+            <div role="status" className="break-all select-all">{copy}</div>
+            {msg&&<div className="club-note" role="status">{msg}</div>}
+            </div>
+          </div>
+        })}
+        <p className="club-note"><b>{tr('Ball yig‘ing, bepul gul oling!')}</b><br/>{t('Savatda «Ball ishlatish»ni tanlang. Ballar gul narxini to‘liq qoplashi mumkin.','Выберите «Списать баллы» в корзине. Баллами можно оплатить всю стоимость цветов.')} {tr('1 ball = 1 so‘m. Yetkazish haqi alohida.')}</p>
       </div>
     </div>}
   </section>;

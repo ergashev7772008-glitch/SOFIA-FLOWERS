@@ -89,7 +89,7 @@ export interface FlowerOrder {
   deliveryMethodId: string;
   deliveryMethodTitle: string;
   deliveryPrice: number;
-  paymentMethod: 'Naqd (Kuryerga)' | 'Click / Payme';
+  paymentMethod: 'Naqd (Kuryerga)' | 'Click / Payme' | 'Naqd (do‘konda)' | 'Ball bilan';
   cardMessage: string;
   telegramUsername?: string;
   telegramChatId?: number;
@@ -582,7 +582,7 @@ export const DELIVERY_OPTIONS: DeliveryOption[] = [
   },
   {
     id: 'pickup',
-    title: 'Atelyedan o‘zingiz olib ketish',
+    title: 'Do‘kondan olib ketish',
     subtitle: 'Ish vaqti: har kuni 10:00 – 00:00',
     price: 0,
     eta: '25 daqiqada tayyor',

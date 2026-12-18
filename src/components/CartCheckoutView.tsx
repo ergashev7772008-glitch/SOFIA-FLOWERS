@@ -1,7 +1,7 @@
 import {tr} from '../locale';
-import {discountFor} from '../rewards';
+import {FlowerPoints} from './FlowerPoints';
 import {customerHeaders} from '../customerAuth';
-import {CheckCircle2, Flower2, Minus, Plus, Trash2} from 'lucide-react';
+import {Truck,Store,CheckCircle2, Flower2, Minus, Plus, Trash2} from 'lucide-react';
 import {useEffect,useState, type FormEvent} from 'react';
 import {
   formatSom,
@@ -77,33 +77,28 @@ export function CartCheckoutView({
   const qualifiesFree =
     subtotal >= FREE_DELIVERY_THRESHOLD && selectedDelivery?.id === 'standard-center';
   const deliveryCost = items.length === 0 || qualifiesFree ? 0 : selectedDelivery?.price || 0;
-  const [coupons,setCoupons]=useState(0);
-  const [apply,setApply]=useState(true);
-  const [ready,setReady]=useState(false);
-  const [claimed,setClaimed]=useState(0);
+  const pickup=deliveryMethodId==='pickup';
+  const [funds,setFunds]=useState<number|null>(null);
+  const [apply,setApply]=useState(false);
   useEffect(()=>{
     let active=true;
     async function refresh(){
       try {
         const headers=await customerHeaders();
-        if(!headers.Authorization)return;
-        const response=await fetch('/api/rewards',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({action:'status'})});
-        if(!response.ok)return;
-        const data=await response.json();
-        if(active){
-          setCoupons(data.discountCount||0);
-          setClaimed(Number(!!data.instagram)+Number(!!data.telegram));
-          setReady(!!data.bot||!!data.ig);
-        }
-      } catch { /* Checkout remains available without rewards. */ }
+        if(!headers.Authorization){if(active){setFunds(null);setApply(false)}return}
+        const res=await fetch('/api/account',{headers,cache:'no-store'});
+        if(!res.ok)throw Error();
+        const data=await res.json();
+        if(active)setFunds(data.points);
+      }catch{if(active){setFunds(null);setApply(false)}}
     }
     void refresh();
     window.addEventListener('refresh-points',refresh);
     window.addEventListener('focus',refresh);
-    return ()=>{active=false;window.removeEventListener('refresh-points',refresh);window.removeEventListener('focus',refresh);};
+    return ()=>{active=false;window.removeEventListener('refresh-points',refresh);window.removeEventListener('focus',refresh)};
   },[]);
-  const socialDiscount=apply?discountFor(coupons,subtotal):0;
-  const total = subtotal + deliveryCost - socialDiscount;
+  const pointsToUse=apply?Math.min(funds??0,subtotal):0;
+  const total=subtotal+deliveryCost-pointsToUse;
   const remainingForFree = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -116,7 +111,7 @@ export function CartCheckoutView({
       return;
     }
 
-    if (!customerName.trim() || !address.trim()) {
+    if (!customerName.trim() || (!pickup&&!address.trim())) {
       setErrorMsg(tr("Iltimos, ismingiz va manzilni to‘liq kiriting."));
       return;
     }
@@ -132,14 +127,14 @@ export function CartCheckoutView({
         headers: {'Content-Type': 'application/json', ...await customerHeaders()},
         body: JSON.stringify({
           referral:(()=>{try{return localStorage.getItem('sfRef')}catch{return null}})(),
-          socialDiscount,
+          pointsToUse,
           customerName,
           customerPhone,
-          isSurprise,
-          recipientName: isSurprise ? recipientName : undefined,
-          recipientPhone: isSurprise ? recipientPhone : undefined,
-          district,
-          address: fullAddress,
+          isSurprise:!pickup&&isSurprise,
+          recipientName: !pickup&&isSurprise ? recipientName : undefined,
+          recipientPhone: !pickup&&isSurprise ? recipientPhone : undefined,
+          district:pickup?'SOFIA FLOWERS':district,
+          address: pickup?'Do‘kondan olib ketish':fullAddress,
           deliveryMethodId,
           deliverySlot,
           cardMessage,
@@ -180,11 +175,11 @@ export function CartCheckoutView({
             <div className="flex justify-between gap-4">
               <span className="text-[#645A57]">{tr("Manzil")}</span>
               <span className="text-right font-medium text-[#241C19]">
-                {tr(confirmedOrder.district)}, {confirmedOrder.address}
+                {confirmedOrder.deliveryMethodId==='pickup'?tr('SOFIA FLOWERS do‘koni'):tr(confirmedOrder.district)+', '+confirmedOrder.address}
               </span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-[#645A57]">{tr("Yetkazish vaqti")}</span>
+              <span className="text-[#645A57]">{tr(confirmedOrder.deliveryMethodId==='pickup'?'Olib ketish vaqti':'Yetkazish vaqti')}</span>
               <span className="font-medium text-[#241C19]">
                 {tr(confirmedOrder.deliverySlot)}
               </span>
@@ -238,23 +233,38 @@ export function CartCheckoutView({
       <div className="taste-surface max-w-md rounded-2xl px-5 py-4">
         <p className="text-[13px] font-medium text-[#77354D]">
           SOFIA FLOWERS · {items.length}{tr(" xil mahsulot ")}</p>
-        <h1 className="font-display mt-1 text-3xl font-semibold tracking-tight text-[#241C19] sm:text-4xl">{tr(" Savat va Yetkazib Berish ")}</h1>
+        <h1 className="font-display mt-1 text-3xl font-semibold tracking-tight text-[#241C19] sm:text-4xl">{tr("Savat")}</h1>
       </div>
 
-      <aside className="mt-4 rounded-2xl border border-rose-200 bg-[#F6E9EC] p-4 text-[#621735]">
-        {claimed<2 && <>
-          <h2 className="font-semibold">{tr("Obuna bo‘lganmisiz? Gullarni arzonroq oling 🌷")}</h2>
-          <p className="my-1 text-sm">{tr("Instagram va Telegram’da har bir tasdiqlangan obuna uchun bir martalik 20 000 so‘m chegirma. Jami 40 000 so‘mgacha.")}</p>
-          {!ready && <p className="text-xs">{tr("Chegirma faqat obuna tekshiruvi yoqilgach va obuna tasdiqlangach ishlaydi.")}</p>}
-          <button type="button" onClick={()=>window.dispatchEvent(new Event('show-promo'))} className="my-2 rounded-xl bg-[#77354D] px-4 py-2 text-sm text-white">{tr("Obunalarni ko‘rish ↗")}</button>
-        </>}
-        {coupons>0 && (subtotal>=20000?<label className="flex items-center gap-2 font-semibold">
-          <input type="checkbox" checked={apply} onChange={e=>setApply(e.target.checked)}/>
-          {formatSom(discountFor(coupons,subtotal))}{tr(" chegirmani qo‘llash ")}</label>:<p>{tr("Chegirmani 20 000 so‘mdan boshlab ishlatishingiz mumkin.")}</p>)}
-        {claimed===2&&!coupons&&<p>{tr("Obuna chegirmalaridan foydalandingiz.")}</p>}
-      </aside>
+      <section className="taste-surface mt-4 rounded-2xl p-4">
+        <h2 className="font-semibold">{tr('Qanday olasiz?')}</h2>
+        <div className="sf-choice">
+          <button type="button" aria-pressed={!pickup} onClick={()=>{if(pickup)setDeliveryMethodId('standard-center')}}><Truck size={21}/>{tr('Yetkazib berish')}</button>
+          <button type="button" aria-pressed={pickup} onClick={()=>setDeliveryMethodId('pickup')}><Store size={21}/>{tr('Do‘kondan olib ketish')}</button>
+        </div>
+        {pickup&&<p className="text-sm mt-3">SOFIA FLOWERS · 10:00 – 00:00 · {tr('Bepul')}<br/><a target="_blank" rel="noopener noreferrer" href="https://maps.app.goo.gl/ydCEmGbWzZY5w9Sy7" className="underline text-[#77354d]">{tr('Do‘konni xaritada ochish')} ↗</a></p>}
+        <div className="sf-earn-box">
+          <strong>{tr('Ball yig‘ing, bepul gul oling!')}</strong>
+          <small>{tr('1 ball = 1 so‘m. Yetkazish haqi alohida.')}</small>
+          {funds!==null?<><p className="my-2">{tr('Ballarim')} · <b>{funds.toLocaleString('ru-RU')}</b></p>
+          {funds>0&&<label className="flex items-center gap-3 py-2 cursor-pointer"><input type="checkbox" className="size-5 accent-[#77354d]" checked={apply} onChange={e=>setApply(e.target.checked)}/>{tr('Ball ishlatish')} · −{formatSom(Math.min(funds,subtotal))}</label>}
+          {subtotal>pointsToUse&&<div aria-live="polite">{tr('Buyurtma bajarilgach')} <FlowerPoints amount={subtotal-pointsToUse}/></div>}</>:<small>{tr('Hisobingizga kirib xarid qiling. Ballar chegirmadan keyingi gul narxidan hisoblanadi.')}</small>}
+        </div>
+      </section>
+
+
+
+
+
+
+
+
+
+
+
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
+            {deliveryMethodId==='standard-center'&&<>
           <div className="taste-surface rounded-xl p-4 text-[13px]">
             {remainingForFree > 0 ? (
               <p className="text-[#645A57]">{tr(" Bepul yetkazib berish uchun yana")}{' '}
@@ -265,6 +275,7 @@ export function CartCheckoutView({
               <p className="font-medium text-[#77354D]">{tr(" Tabriklaymiz! Standart Toshkent kuryeri siz uchun bepul. ")}</p>
             )}
           </div>
+            </>}
 
           <div className="space-y-3">
             {items.map((item) => (
@@ -294,6 +305,7 @@ export function CartCheckoutView({
                   <p className="truncate text-[13px] text-[#645A57]">{item.variantLabel}</p>
                   <p className="tabular-nums mt-1 text-[13px] font-semibold text-[#241C19]">
                     {formatSom(item.unitPrice * item.quantity)}
+                    {!pointsToUse&&<span className="block mt-1"><FlowerPoints amount={item.unitPrice*item.quantity}/></span>}
                   </p>
                 </div>
 
@@ -338,13 +350,13 @@ export function CartCheckoutView({
               <span className="tabular-nums text-[#241C19]">{formatSom(subtotal)}</span>
             </div>
             <div className="flex justify-between">
-              <span>{tr("Yetkazib berish")}</span>
+              <span>{tr(pickup?'Do‘kondan olib ketish':'Yetkazib berish')}</span>
               <span className="tabular-nums text-[#241C19]">
                 {deliveryCost === 0 ? tr("Bepul") : formatSom(deliveryCost)}
               </span>
             </div>
             <div className="flex justify-between border-t border-[#EADFD3] pt-2 text-sm font-semibold text-[#241C19]">
-              <span>{tr("Jami to‘lov")}{socialDiscount>0 && <small className="block text-rose-800">{tr("Obuna −")}{formatSom(socialDiscount)}</small>}</span>
+              <span>{tr("Jami to‘lov")}{pointsToUse>0 && <small className="block text-rose-800">{tr('Ball bilan')} −{formatSom(pointsToUse)}</small>}</span>
               <span className="tabular-nums">{formatSom(total)}</span>
             </div>
           </div>
@@ -379,6 +391,7 @@ export function CartCheckoutView({
               </div>
             </div>
 
+            {!pickup&&<>
             <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-[13px] font-medium text-[#241C19]">
               <input
                 type="checkbox"
@@ -413,9 +426,11 @@ export function CartCheckoutView({
                 </div>
               </div>
             )}
+            </>}
           </div>
 
           <div className="taste-surface space-y-3.5 rounded-2xl p-6">
+            {!pickup&&<>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-[#241C19]">{tr(" Yetkazib berish manzili va vaqti (10:00 – 00:00) ")}</h2>
               <span className="rounded-full bg-[#77354D]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#77354D]">{tr(" Faqat Toshkent shahri ")}</span>
@@ -461,7 +476,7 @@ export function CartCheckoutView({
             </div>
 
             <div className="grid grid-cols-1 gap-2">
-              {deliveryOptions.map((opt) => {
+              {deliveryOptions.filter(o=>o.id!=='pickup').map((opt) => {
                 const active = opt.id === deliveryMethodId;
                 const effectivePrice =
                   subtotal >= FREE_DELIVERY_THRESHOLD && opt.id === 'standard-center'
@@ -489,8 +504,10 @@ export function CartCheckoutView({
                 );
               })}
             </div>
+            </>}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {!pickup&&<>
               <div>
                 <label className="block text-[13px] font-medium text-[#645A57]">{tr("Tuman")}</label>
                 <select
@@ -505,8 +522,9 @@ export function CartCheckoutView({
                   ))}
                 </select>
               </div>
+            </>}
               <div>
-                <label className="block text-[13px] font-medium text-[#645A57]">{tr(" Yetkazish vaqti ")}</label>
+                <label className="block text-[13px] font-medium text-[#645A57]">{tr(pickup?'Olib ketish vaqti':'Yetkazish vaqti')}</label>
                 <select
                   value={deliverySlot}
                   onChange={(e) => setDeliverySlot(e.target.value)}
@@ -521,6 +539,7 @@ export function CartCheckoutView({
               </div>
             </div>
 
+            {!pickup&&<>
             <div>
               <label className="block text-[13px] font-medium text-[#645A57]">{tr(" Ko‘cha, uy va xonadon * ")}</label>
               <input
@@ -532,6 +551,7 @@ export function CartCheckoutView({
                 className="mt-1 min-h-[44px] w-full rounded-xl border border-[#EADFD3] bg-white px-3 text-sm text-[#241C19] focus:border-[#77354D] focus:outline-none"
               />
             </div>
+            </>}
 
             <div>
               <label className="block text-[13px] font-medium text-[#645A57]">{tr(" Bepul tabriknoma matni (ixtiyoriy) ")}</label>
@@ -544,9 +564,10 @@ export function CartCheckoutView({
               />
             </div>
 
+            {total>0&&<>
             <div>
               <p className="text-[13px] font-medium text-[#645A57]">{tr("To‘lov turi")}</p>
-              <div className="mt-1.5 grid grid-cols-3 gap-2">
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
                 {(['Click / Payme', 'Naqd (Kuryerga)'] as const).map(
                   (method) => (
                     <button
@@ -559,12 +580,13 @@ export function CartCheckoutView({
                           : 'border-[#EADFD3] bg-white text-[#241C19]'
                       }`}
                     >
-                      {tr(method)}
+                      {tr(pickup&&method==='Naqd (Kuryerga)'?'Naqd (do‘konda)':method)}
                     </button>
                   )
                 )}
               </div>
             </div>
+            </>}
 
             {errorMsg && (
               <p className="rounded-xl border border-[#77354D]/40 bg-[#F6E9EC] px-3.5 py-2.5 text-[13px] font-medium text-[#77354D]">
