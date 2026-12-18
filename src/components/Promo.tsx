@@ -20,7 +20,7 @@ async function request(action:string,data={}) {
 export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
   const [panel,changePanel]=useState('');
   const t=(uz:string,ru:string)=>typeof document!=='undefined'&&document.documentElement.lang==='ru'?ru:uz;
-  const [info,update]=useState<{invite:string;referrals:number;orders:{points:number}[]}|null>(null);
+  const [info,update]=useState<{points:number;social:number;used:number;invite:string;referrals:number;orders:{points:number}[]}|null>(null);
   const [copy,copied]=useState('');
   async function invite(){
     if(!info)return;
@@ -70,6 +70,7 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
     try {
       const result=await request(action,data);
       set(result);
+      if(action!=='start')void customerHeaders().then(headers=>fetch('/api/account',{headers,cache:'no-store'})).then(res=>res.ok?res.json():null).then(data=>{if(data)update(data)}).catch(()=>{});
       if(action==='start') {changePanel('');summary(null);play(result.run!);window.scrollTo(0,0);}
       else {
         say(result.added?'+'+number(result.added)+tr(" ball kartochkangizga qo‘shildi!"):action==='finish' && result.resetAt?tr("Rekord uchun parvoz. Bu davr bonusi allaqachon olingan."):action==='finish'?tr("1 ball uchun kamida 4 ta to‘siqdan o‘ting."):tr("Yana urinib ko‘ring."));
@@ -82,8 +83,8 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
     finally {wait(false);}
   }
   const purchases=info?.orders.reduce((sum,o)=>sum+o.points,0)??0;
-  const social=(Number(!!status?.instagram)+Number(!!status?.telegram))*20000;
-  const total=purchases+social+(info?.referrals??0)+(status?.game??0);
+  const social=info?.social??0;
+  const total=info?.points??0;
   return <section className="sfWelcome mx-auto mt-4 max-w-lg rounded-3xl overflow-hidden bg-[#fff9f3] text-[#491325]">
     {run?<Garden run={run} remaining={status?.resetAt?0:limit} finish={(frames,taps,score)=>{
       summary(score);play(null);
@@ -155,10 +156,10 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
           <button className="cream" onClick={login}>{t('Hisobga kirish','Войти')} <ArrowRight size={17}/></button>
         </>:status&&info?<>
           <h1 aria-live="polite">{number(total)} {tr('ball')}</h1>
-          <p>{t('Obuna chegirmasi','Скидка за подписки')} · {number(status.discountCount*20000)} {t('so‘m','сум')}</p>
+          <p>{tr('1 ball = 1 so‘m. Yetkazish haqi alohida.')}</p>
           <details className="receipt">
             <summary>{t('Ballar qayerdan keldi?','За что начислены баллы?')}</summary>
-            <dl>{[[tr('Xaridlar'),purchases],[tr('Takliflar'),info.referrals],[tr('Obunalar'),social],[tr('O‘yin'),status.game]].map(([label,n])=>
+            <dl>{[[tr('Xaridlar'),purchases],[tr('Takliflar'),info.referrals],[tr('Obunalar'),social],[tr('O‘yin'),status.game],[t('Ishlatilgan asosiy ballar','Списано основных баллов'),-info.used]].map(([label,n])=>
               <div key={label}><dt>{label}</dt><dd>{number(Number(n))}</dd></div>)}</dl>
           </details>
         </>:<h1>{msg||tr('Kuting…')}</h1>}
@@ -204,7 +205,7 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
               <p>{t('Hisobingizdan buyurtma bering. Masalan, 200 000 so‘mlik gullar yetkazilgach, 20 000 ball olasiz. Yetkazish haqi hisobga kirmaydi.','Закажите из своего профиля. За цветы на 200 000 сум после доставки вы получите 20 000 баллов. Стоимость доставки не учитывается.')}</p>
               <button className="wine" onClick={guest?login:shop}>{guest?t('Hisobga kirish','Войти'):tr('Gullarni tanlash')} <ArrowRight size={17}/></button>
             </>:<>
-              <p>{confirmed?tr('Obunadan chiqsangiz, tegishli ball va ishlatilmagan chegirma bekor bo‘ladi.'):guest?t('Avval kiring. Obuna tasdiqlansa, 20 000 ball va bir martalik 20 000 so‘m chegirma olasiz.','Войдите. За подтверждённую подписку вы получите 20 000 баллов и разовую скидку 20 000 сум.'):active?t('1. Obuna bo‘ling va shu yerga qayting.','1. Подпишитесь и вернитесь сюда.'):tr('Avtomatik tekshiruv hali ulanmagan.')}</p>
+              <p>{confirmed?tr('Obunadan chiqsangiz, tegishli ball va ishlatilmagan chegirma bekor bo‘ladi.'):guest?t('Avval kiring. Obuna tasdiqlansa, bir marta 20 000 ball olasiz.','Войдите. За подтверждённую подписку вы получите 20 000 баллов один раз.'):active?t('1. Obuna bo‘ling va shu yerga qayting.','1. Подпишитесь и вернитесь сюда.'):tr('Avtomatik tekshiruv hali ulanmagan.')}</p>
               {guest?<button className="wine" onClick={login}>{t('Hisobga kirish','Войти')}</button>:<a className="outline" target="_blank" rel="noopener noreferrer" href={links[k]}>{title} ↗</a>}
               {status&&active&&!confirmed&&<>
                 <p>{t('2. Kodni nusxalang va yuboring.','2. Скопируйте и отправьте код.')}</p>
@@ -218,7 +219,7 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
             </div>
           </div>
         })}
-        <p className="club-note">{t('Savatda faqat tasdiqlangan obuna chegirmasini ishlatish mumkin. Har bir obuna uchun bir marta 20 000 so‘m.','В корзине можно использовать скидку за подтверждённую подписку. По 20 000 сум один раз за каждую подписку.')}</p>
+        <p className="club-note"><b>{tr('Ball yig‘ing, bepul gul oling!')}</b><br/>{t('Savatda «Ball ishlatish»ni tanlang. Ballar gul narxini to‘liq qoplashi mumkin.','Выберите «Списать баллы» в корзине. Баллами можно оплатить всю стоимость цветов.')} {tr('1 ball = 1 so‘m. Yetkazish haqi alohida.')}</p>
       </div>
     </div>}
   </section>;

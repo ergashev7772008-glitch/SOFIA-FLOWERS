@@ -325,3 +325,17 @@ header.sticky a:hover,.sf-tabs button[aria-current],.sf-tabs button:hover { colo
  @keyframes sf-select {0%{scale:.86} 60%{scale:1.12} 100%{scale:1}}
 }
 @media(prefers-reduced-motion:reduce){.sf-shop button:active {filter:brightness(.9)}}
+
+.sf-earn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:99px;background:#ffedb8;color:#613308;padding:6px 11px;font:700 13px/1.3 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sf-product .sf-price{padding:11px 2px 6px}
+.sf-product .sf-earn{margin-bottom:12px}
+.sf-earn-box{margin-top:16px;padding:14px 16px;border:1px solid #eed4ac;border-radius:18px;background:#fff9ed;color:#532439}
+.sf-earn-box .sf-earn{background:#ffe39a;font-size:16px;margin-bottom:6px}
+.sf-earn-box strong,.sf-earn-box small{display:block}
+.sf-earn-box small{font-size:13px;line-height:1.5;color:#644950;margin-top:4px}
+.sf-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sf-choice button{border:1px solid #ddcbd2;display:flex;align-items:center;justify-content:center;gap:7px;min-height:58px;padding:10px;border-radius:15px;font-size:14px;font-weight:650;color:#63304a}
+.sf-choice button[aria-pressed=true]{color:white;background:#77354d;box-shadow:0 4px 12px #63263a22;border-color:#77354d}
+.sf-choice svg{flex:none}
+@media(max-width:430px){.sf-choice button{flex-direction:column;font-size:13px}.sf-earn{padding:5px 8px;font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.sf-choice [aria-pressed=true] svg{animation:sf-select .3s ease-out}}

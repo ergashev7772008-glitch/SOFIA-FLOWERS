@@ -1,4 +1,20 @@
 const ru:Record<string,string> = {
+  "Ball bilan":"Баллами",
+  "Ball ishlatish":"Списать баллы",
+  "1 ball = 1 so‘m. Yetkazish haqi alohida.":"1 балл = 1 сум. Доставка оплачивается отдельно.",
+
+  "Ball yig‘ing, bepul gul oling!":"Копите баллы и получайте цветы бесплатно!",
+  "Do‘kondan olib ketish":"Самовывоз",
+  "Do‘konni xaritada ochish":"Открыть магазин на карте",
+  "Olib ketish vaqti":"Время самовывоза",
+  "Naqd (do‘konda)":"Наличными в магазине",
+  "Qanday olasiz?":"Как получить заказ?",
+  "Buyurtma bajarilgach":"После получения заказа",
+  "Hisobingizga kirib xarid qiling. Ballar chegirmadan keyingi gul narxidan hisoblanadi.":"Войдите в профиль перед покупкой. Баллы начисляются за цветы после скидок.",
+  "Do‘konda":"В магазине",
+  "Gullarni olish usuli":"Способ получения",
+  "SOFIA FLOWERS do‘koni":"Магазин SOFIA FLOWERS",
+
   "Yuklanmoqda…": "Загрузка…",
   "Pushti, oppoq va osmonrang gortenziyalar hamda yorqin fuksiya atirgullaridan yig‘ilgan ulkan mualliflik buketi. Nafis pushti qadoq va lenta bilan bezatilgan — 50% chegirmada.": "Большой авторский букет из розовых, белых и голубых гортензий и ярких роз цвета фуксии в нежно-розовой упаковке с лентой.",
   "Yorqin fuksiya atirgullar, oppoq gortenziyalar va pompon xrizantemalardan to‘qilgan katta hashamatli gul savati. SOFIA FLOWERS atlas lentasi bilan bezatilgan.": "Большая плетёная корзина с розами цвета фуксии, белыми гортензиями и помпонными хризантемами. Украшена атласной лентой SOFIA FLOWERS.",

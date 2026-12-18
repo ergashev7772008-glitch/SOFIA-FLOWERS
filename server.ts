@@ -1,6 +1,6 @@
 import {inviteCode,referralPoints} from './src/server/referrals.ts';
 import {storyRoutes} from './src/server/stories.ts';
-import {readRewards,award,available,discountFor,type Rewards} from './src/rewards.ts';
+import {readRewards,award,available,earnedPoints,wallet,allocate,type Rewards} from './src/rewards.ts';
 import {replay} from './src/flight.ts';
 import {productImage} from './src/server/product-image.ts';
 import 'dotenv/config';
@@ -793,7 +793,7 @@ export async function createAppServer() {
     if (action !== 'status' && !await storage.saveRewards(key,previous,JSON.stringify(r))) {
       res.sendStatus(409); return;
     }
-    res.json({...r,linked:undefined,discountCount:available(r).length,bot:bot||null,ig,code:challenge(id,slot),added:balance(r)-before});
+    res.json({...r,debits:undefined,linked:undefined,discountCount:available(r).length,bot:bot||null,ig,code:challenge(id,slot),added:balance(r)-before});
   }));
   app.get('/api/account', route(async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
@@ -803,24 +803,27 @@ export async function createAppServer() {
     const referrals=referralPoints(allOrders,accountId);
     const orders = allOrders.filter(order => order.accountId === accountId)
       .map(({orderNumber, status, subtotal, total}) => ({orderNumber, status, total,
-        points: status === 'Yetkazib berildi' ? Math.floor(subtotal / 10) : 0}));
+        points: status === 'Yetkazib berildi' ? earnedPoints(subtotal) : 0}));
     const {r}=await checkedRewards("promo-" + accountId);
-    res.json({orders, referrals, invite:inviteCode(accountId), gamePoints:r.game, nextBonus:r.resetAt, points: referrals + balance(r) + orders.reduce((sum, order) => sum + order.points, 0)});
+    const funds=wallet(r,allOrders,accountId,referrals);
+    res.json({orders,referrals,invite:inviteCode(accountId),gamePoints:r.game,nextBonus:r.resetAt,
+      points:funds.points,social:funds.instagram+funds.telegram,used:funds.used});
   }));
 
   app.post('/api/orders', route(async (req, res) => {
-    const body = req.body as Partial<FlowerOrder> & {socialDiscount?: number; items?: OrderItemRecord[]};
+    const body = req.body as Partial<FlowerOrder> & {pointsToUse?:number;socialDiscount?: number; items?: OrderItemRecord[]};
 
     const customerName = String(body.customerName || '').trim();
     const customerPhone = String(body.customerPhone || '').trim();
-    const district = String(body.district || '').trim();
-    const address = String(body.address || '').trim();
+    const pickup=String(body.deliveryMethodId || '').trim()==='pickup';
+    const district = pickup?'SOFIA FLOWERS':String(body.district || '').trim();
+    const address = pickup?'Do‘kondan olib ketish':String(body.address || '').trim();
     const deliverySlot = String(body.deliverySlot || DELIVERY_SLOTS[0]).trim();
     const deliveryMethodId = String(body.deliveryMethodId || 'standard-center').trim();
     const paymentMethod =
       body.paymentMethod === 'Click / Payme'
         ? body.paymentMethod
-        : 'Naqd (Kuryerga)';
+        : pickup?'Naqd (do‘konda)':'Naqd (Kuryerga)';
     const items = Array.isArray(body.items) ? body.items : [];
 
     if (!customerName || !customerPhone || !address || items.length === 0) {
@@ -850,15 +853,12 @@ export async function createAppServer() {
       DELIVERY_OPTIONS.find((opt) => opt.id === deliveryMethodId) || DELIVERY_OPTIONS[0];
     const qualifiesFreeDelivery = subtotal >= 600000 && deliveryOption.id === 'standard-center';
     const deliveryPrice = qualifiesFreeDelivery ? 0 : deliveryOption.price;
-    const discount = body.socialDiscount ?? 0;
-    const key = 'promo-' + accountId;
-    const {previous,r:rewards} = discount && accountId ? await checkedRewards(key,true) :
-      {previous:null,r:readRewards(null)};
-    const coupons = available(rewards);
-    if (discount !== 0 && (!accountId || discount !== discountFor(coupons.length,subtotal))) {
-      res.status(409).json({error:'Chegirma o‘zgardi. Savatni qayta tekshiring.'});
-      return;
+    const discount=body.pointsToUse??0;
+    if(body.socialDiscount || !Number.isSafeInteger(discount)||discount<0||discount>subtotal|| (discount>0&&!accountId)){
+      res.status(409).json({error:'Bonus o‘zgardi. Savatni qayta tekshiring.'});return;
     }
+    const key='promo-'+accountId;
+    const {previous,r:rewards}=discount&&accountId?await checkedRewards(key,true):{previous:null,r:readRewards(null)};
     const total = subtotal - discount + deliveryPrice;
 
     const orderNumber = await getNextOrderNumber();
@@ -882,7 +882,7 @@ export async function createAppServer() {
       deliveryMethodId: deliveryOption.id,
       deliveryMethodTitle: deliveryOption.title,
       deliveryPrice,
-      paymentMethod,
+      paymentMethod:total===0?'Ball bilan':paymentMethod,
       cardMessage: String(body.cardMessage || '').trim().slice(0, 280),
       telegramUsername: body.telegramUsername
         ? String(body.telegramUsername).trim().slice(0, 60)
@@ -896,7 +896,13 @@ export async function createAppServer() {
       total,
     };
 
-    const reserved = JSON.stringify({...rewards, spent:[...rewards.spent||[],...coupons.slice(0,discount/20000)]});
+    if(discount&&accountId){
+      const orders=await getOrdersFromDb();
+      const debit=allocate(wallet(rewards,orders,accountId,referralPoints(orders,accountId)),discount,subtotal);
+      if(!debit){res.status(409).json({error:'Bonus o‘zgardi. Savatni qayta tekshiring.'});return;}
+      rewards.debits={...rewards.debits,[newOrder.id]:debit};
+    }
+    const reserved=JSON.stringify(rewards);
     if (discount && !await storage.saveRewards(key,previous,reserved)) {
       res.status(409).json({error:'Bonus o‘zgardi. Savatni qayta tekshiring.'});
       return;
@@ -905,7 +911,7 @@ export async function createAppServer() {
       await insertOrderToDb(newOrder);
     } catch (error) {
       if (discount && !(await getOrdersFromDb()).some(o=>o.id===newOrder.id)) {
-        await storage.saveRewards(key,reserved,previous!);
+        await storage.saveRewards(key,reserved,previous??'{"game":0}');
       }
       throw error;
     }
@@ -921,7 +927,7 @@ export async function createAppServer() {
         (it) => `• ${it.name} (${it.variantLabel}) × ${it.quantity} — ${formatSom(it.unitPrice * it.quantity)}`
       ),
       '',
-      ...(discount ? [`Obuna chegirmasi: −${formatSom(discount)}`] : []),
+      ...(discount ? [`Ball bilan to‘landi: −${formatSom(discount)}`] : []),
       `Jami to‘lov: ${formatSom(newOrder.total)} (${newOrder.paymentMethod})`,
     ];
     if (newOrder.cardMessage) {
