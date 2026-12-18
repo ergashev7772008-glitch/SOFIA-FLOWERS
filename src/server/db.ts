@@ -99,6 +99,7 @@ db.exec(`
 
 function ensureGalleryColumn(): void {
   const orderCols = db.prepare('PRAGMA table_info(orders)').all() as Array<{name: string}>;
+  if (!orderCols.some(c => c.name === 'referral')) db.exec('ALTER TABLE orders ADD COLUMN referral TEXT');
   if (!orderCols.some(c => c.name === 'account_id')) db.exec('ALTER TABLE orders ADD COLUMN account_id TEXT');
   const cols = db.prepare('PRAGMA table_info(bouquets)').all() as Array<{name: string}>;
   if (!cols.some(c => c.name === 'discount_percent')) db.exec('ALTER TABLE bouquets ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 0');
@@ -260,6 +261,7 @@ export function getOrdersFromDb(): FlowerOrder[] {
     .prepare('SELECT * FROM orders ORDER BY created_at DESC')
     .all() as Array<{
     id: string;
+    referral: string | null;
     account_id: string | null;
     order_number: string;
     created_at: string;
@@ -307,6 +309,7 @@ export function getOrdersFromDb(): FlowerOrder[] {
     return {
       id: row.id,
       orderNumber: row.order_number,
+      referral: row.referral ?? undefined,
       accountId: row.account_id ?? undefined,
       createdAt: row.created_at,
       status: row.status,
@@ -346,8 +349,8 @@ export function insertOrderToDb(order: FlowerOrder): void {
       recipient_name, recipient_phone, is_surprise, district, address,
       delivery_slot, delivery_method_id, delivery_method_title, delivery_price,
       payment_method, card_message, telegram_username, telegram_chat_id,
-      account_id, subtotal, total
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      account_id, referral, subtotal, total
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const insertItem = db.prepare(`
@@ -379,6 +382,7 @@ export function insertOrderToDb(order: FlowerOrder): void {
       order.telegramUsername ?? null,
       order.telegramChatId ?? null,
       order.accountId ?? null,
+      order.referral ?? null,
       order.subtotal,
       order.total
     );

@@ -209,7 +209,7 @@ header.sticky, .sf-tabs { background:#fffaf5; backdrop-filter:none; -webkit-back
 .sf-product { aspect-ratio:4/5; width:100%; touch-action:manipulation; background:#efe6dd }
 .sf-product img { height:100%; display:block }
 .sf-tabs button[aria-current] { color:#77354D }
-.sf-cursor { position:absolute; top:0; left:0; width:20%; pointer-events:none }
+.sf-cursor { position:absolute; top:0; left:0; width:calc(100% / 6); pointer-events:none }
 .sf-cursor::before { content:""; display:block; margin:auto; width:46px; height:3px; border-radius:0 0 8px 8px; background:#77354D }
 button:enabled, a { cursor:pointer }
 :focus-visible { outline:2px solid #77354D; outline-offset:2px }
@@ -257,3 +257,14 @@ header.sticky a:hover,.sf-tabs button[aria-current],.sf-tabs button:hover { colo
 .sf-shop .sf-bouquet { background:white }
 @media(max-width:760px){ .sf-filters { grid-template-columns:1fr 1fr } }
 @media(max-width:359px){ .sf-filters button { font-size:11px } }
+
+.sf-tabs [data-tab=free] {color:#ab1756;font-weight:700}
+.sf-tabs [data-tab=free] svg {background:#aa1f56;color:white;padding:5px;width:31px;height:31px;border-radius:12px;margin-top:-10px;box-shadow:0 4px 10px #bb135132}
+.sf-new {position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border:2px solid white;border-radius:20px;padding:1px 7px;background:#d70658;color:white;font:700 10px/14px system-ui}
+@media(prefers-reduced-motion:no-preference){
+ [data-fresh=true]{animation:storyGlow 1.7s ease-in-out infinite alternate}
+ @keyframes storyGlow{from{box-shadow:0 0 0 1px #ff357320}to{box-shadow:0 0 12px #fa126b88}}
+ .sfWelcome button{transition:transform .16s}
+ .sfWelcome button:active{transform:scale(.96)}
+}
+@media(max-width:420px){.sf-tabs button span:last-child{font-size:10px}}

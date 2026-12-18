@@ -21,6 +21,22 @@ import {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<MiniAppTab>('catalog');
+  const [lang,setLang]=useState('uz');
+  function selectLanguage(value:string){
+    document.documentElement.lang=value;
+    setLang(value);
+    try{localStorage.setItem('sfLang',value)}catch{}
+  }
+  useEffect(()=>{
+    try{
+      if(localStorage.getItem('sfLang')==='ru') selectLanguage('ru');
+      const code=new URLSearchParams(location.search).get('ref');
+      if(code && /^[a-f0-9]{32}$/.test(code)) localStorage.setItem('sfRef',code);
+    }catch{}
+    const open=()=>{setActiveTab('free');window.scrollTo(0,0)};
+    window.addEventListener('show-promo',open);
+    return ()=>window.removeEventListener('show-promo',open);
+  },[]);
   const [auth, setAuth] = useState('');
   const revision = useRef(0);
   const [products, setProducts] = useState<BouquetProduct[]>(BOUQUET_CATALOG);
@@ -92,7 +108,7 @@ export default function App() {
     if (activeTab !== 'cart' && cartCount > 0) {
       mainBtn.color = '#DF1B62';
       mainBtn.textColor = '#FFFFFF';
-      mainBtn.text = `Savat (${cartCount}) · ${formatSom(cartSubtotal)}`;
+      mainBtn.text = `${lang==="ru"?"Корзина":"Savat"} (${cartCount}) · ${formatSom(cartSubtotal)}`;
       const openCart = () => setActiveTab('cart');
       mainBtn.onClick(openCart);
       mainBtn.show();
@@ -104,7 +120,7 @@ export default function App() {
 
     mainBtn.hide();
     return undefined;
-  }, [activeTab, cartCount, cartSubtotal]);
+  }, [activeTab, cartCount, cartSubtotal,lang]);
 
   const handleSelectTab = (tab: MiniAppTab) => {
     if (tab !== 'admin') { setAuth(''); setOrders([]); }
@@ -199,9 +215,9 @@ export default function App() {
 
   return (
     <div className="sf-shop relative min-h-screen">
-      <Promo login={()=>handleSelectTab('account')}/>
+
       <div className="relative z-10">
-        <MiniAppHeader
+        <MiniAppHeader lang={lang} selectLanguage={selectLanguage}
           activeTab={activeTab}
           onSelectTab={handleSelectTab}
           cartCount={cartCount}
@@ -217,6 +233,7 @@ export default function App() {
             />
           )}
 
+          {activeTab==='free' && <Promo login={()=>handleSelectTab('account')}/>}
           {activeTab === 'account' && <Account onShop={() => handleSelectTab('catalog')}/>}
           {activeTab === 'admin' && (
             <AdminPanel auth={auth} onUnlock={setAuth}

@@ -1,3 +1,4 @@
+import {tr} from '../locale';
 import {Flower2, LogOut, ShoppingBag, ArrowRight, Smartphone} from 'lucide-react';
 import bouquet from '../assets/images/bouquet_velvet_roses_1796546181970.jpg';
 import {useEffect, useState} from 'react';
@@ -51,7 +52,7 @@ export function Account({onShop}: {onShop: () => void}) {
     async function refresh() {
       try {
         const response = await fetch('/api/account', {headers: await customerHeaders(), cache: 'no-store'});
-        if (!response.ok) throw new Error('Kabinet yuklanmadi. Qayta urinib ko‘ring.');
+        if (!response.ok) throw new Error(tr("Kabinet yuklanmadi. Qayta urinib ko‘ring."));
         const data: Summary = await response.json();
         if (mounted) {
           setSummary(data);
@@ -89,7 +90,7 @@ export function Account({onShop}: {onShop: () => void}) {
       <div className="taste-surface overflow-hidden rounded-[28px]">
         <div className="flex items-center justify-between gap-3 p-5 sm:px-8">
           <div className="min-w-0">
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Shaxsiy kabinet</h1>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{tr("Shaxsiy kabinet")}</h1>
             {user && (
               <p className="mt-1 break-words text-sm text-taupe">
                 {typeof name === 'string' && name && <strong>{name} · </strong>}
@@ -110,9 +111,7 @@ export function Account({onShop}: {onShop: () => void}) {
                 })
               }
             >
-              <LogOut size={16} />
-              Chiqish
-            </button>
+              <LogOut size={16} />{tr(" Chiqish ")}</button>
           )}
         </div>
         <div className="sf-points group relative isolate mx-3 overflow-hidden rounded-[21px] bg-[#491325] text-white sm:mx-5">
@@ -123,10 +122,10 @@ export function Account({onShop}: {onShop: () => void}) {
           />
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#491325_44%,rgba(73,19,37,.9)_54%,transparent_95%)]" />
           <div className="p-5 sm:p-8">
-          <button className="w-full rounded-2xl bg-[#77354D] py-3 mb-5 text-white" onClick={()=>window.dispatchEvent(new Event("show-promo"))}>🐦 Bonuslar va o‘yin</button>
+          <button className="w-full rounded-2xl bg-[#77354D] py-3 mb-5 text-white" onClick={()=>window.dispatchEvent(new Event("show-promo"))}>{tr("🐦 Bonuslar va o‘yin")}</button>
             <div className="flex items-center gap-2 text-sm font-semibold text-rose-100">
               <Flower2 size={19} />
-              {user ? 'Ballarim' : 'Sodiqlik dasturi'}
+              {user ? tr("Ballarim") : tr("Sodiqlik dasturi")}
             </div>
             <div className="my-4 flex flex-wrap items-baseline gap-2 font-display font-semibold leading-none tabular-nums drop-shadow-md">
               <span
@@ -136,16 +135,16 @@ export function Account({onShop}: {onShop: () => void}) {
               >
                 {user ? (summary ? pointsText(summary.points) : '—') : '10%'}
               </span>
-              <span className="text-2xl">{user ? 'ball' : 'bonus'}</span>
+              <span className="text-2xl">{user ? tr('ball') : tr('bonus')}</span>
             </div>
             {user && summary && <div className="mb-3 w-fit rounded-xl bg-black/30 px-3 py-2 text-sm">
-              <strong>O‘yindan jami {pointsText(summary.gamePoints)} ball</strong>
-              <p>{summary.nextBonus ? 'Keyingi bonus · '+new Date(summary.nextBonus).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'O‘yin bonusi hozir ochiq'}</p>
+              <strong>{tr("O‘yindan jami ")}{pointsText(summary.gamePoints)}{tr(" ball")}</strong>
+              <p>{summary.nextBonus ? tr("Keyingi bonus · ")+new Date(summary.nextBonus).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : tr("O‘yin bonusi hozir ochiq")}</p>
             </div>}
             <p className="max-w-[61%] text-[13px] leading-5 text-rose-50 sm:text-sm">
               {user
-                ? 'Buyurtma yetkazilgach, gullar qiymatining 10 foizi ball bo‘lib qo‘shiladi.'
-                : 'Kabinet orqali buyurtma bering. Gullar yetkazilgach, ball yig‘asiz.'}
+                ? tr("Buyurtma yetkazilgach, gullar qiymatining 10 foizi ball bo‘lib qo‘shiladi.")
+                : tr("Kabinet orqali buyurtma bering. Gullar yetkazilgach, ball yig‘asiz.")}
             </p>
           </div>
         </div>
@@ -153,25 +152,22 @@ export function Account({onShop}: {onShop: () => void}) {
           {user ? (
             <>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-2xl font-semibold sm:text-3xl">Buyurtmalarim</h2>
-                {summary && <span className="text-sm text-taupe">{summary.orders.length} ta</span>}
+                <h2 className="text-2xl font-semibold sm:text-3xl">{tr("Buyurtmalarim")}</h2>
+                {summary && <span className="text-sm text-taupe">{summary.orders.length}{tr(" ta")}</span>}
               </div>
               {!summary && !message && (
-                <p role="status" className="mt-4 motion-safe:animate-pulse">
-                  Ballar va buyurtmalar yuklanmoqda…
-                </p>
+                <p role="status" className="mt-4 motion-safe:animate-pulse">{tr(" Ballar va buyurtmalar yuklanmoqda… ")}</p>
               )}
               {summary?.orders.length === 0 && (
                 <div className="mt-5 border-t border-pearl-border pt-5">
-                  <p className="text-sm text-taupe">Hali buyurtma yo‘q.</p>
+                  <p className="text-sm text-taupe">{tr("Hali buyurtma yo‘q.")}</p>
                   <button
                     onClick={onShop}
                     className={
                       press +
                       ' mt-4 flex items-center gap-2 rounded-full bg-[#77354D] px-5 py-3 text-sm font-semibold text-white'
                     }
-                  >
-                    Gullarni tanlash <ArrowRight size={16} />
+                  >{tr(" Gullarni tanlash ")}<ArrowRight size={16} />
                   </button>
                 </div>
               )}
@@ -185,15 +181,14 @@ export function Account({onShop}: {onShop: () => void}) {
                       <ShoppingBag className="hidden text-[#77354D] sm:block" size={19} />
                       <div className="min-w-0">
                         <strong className="break-all">{o.orderNumber}</strong>
-                        <p className="mt-1 text-xs text-taupe">{o.status}</p>
+                        <p className="mt-1 text-xs text-taupe">{tr(o.status)}</p>
                       </div>
                     </div>
                     <div className="ml-auto text-right">
                       <p className="font-medium">{formatSom(o.total)}</p>
                       {o.points > 0 && (
                         <p className="mt-1 inline-block rounded-full bg-[#F6E9EC] px-2.5 py-1 text-xs font-bold text-[#92133e]">
-                          +{pointsText(o.points)} ball
-                        </p>
+                          +{pointsText(o.points)}{tr(" ball ")}</p>
                       )}
                     </div>
                   </li>
@@ -201,7 +196,7 @@ export function Account({onShop}: {onShop: () => void}) {
               </ul>
             </>
           ) : !auth ? (
-            <p>Kabinetga kirish xizmati hali ulanmagan.</p>
+            <p>{tr("Kabinetga kirish xizmati hali ulanmagan.")}</p>
           ) : (
             <fieldset disabled={busy} className="grid gap-3">
               <button
@@ -219,15 +214,11 @@ export function Account({onShop}: {onShop: () => void}) {
                   })
                 }
               >
-                <img alt="" src="/google-signin.png" className="size-6 rounded-full bg-white p-0.5" />
-                Google orqali kirish
-              </button>
+                <img alt="" src="/google-signin.png" className="size-6 rounded-full bg-white p-0.5" />{tr(" Google orqali kirish ")}</button>
               {phoneEnabled && (
                 <>
                   <div className="my-2 flex items-center gap-3 text-xs text-taupe">
-                    <hr className="grow border-pearl-border" />
-                    yoki
-                    <hr className="grow border-pearl-border" />
+                    <hr className="grow border-pearl-border" />{tr(" yoki ")}<hr className="grow border-pearl-border" />
                   </div>
                   <form
                     className="grid gap-3 text-sm font-medium"
@@ -236,21 +227,19 @@ export function Account({onShop}: {onShop: () => void}) {
                       void run(async () => {
                         const number = phone.replace(/[\s()-]/g, '');
                         if (!/^\+[1-9]\d{7,14}$/.test(number))
-                          throw new Error('Raqamni mamlakat kodi bilan kiriting.');
+                          throw new Error(tr("Raqamni mamlakat kodi bilan kiriting."));
                         const {error} = sent
                           ? await auth.verifyOtp({phone: number, token: code, type: 'sms'})
                           : await auth.signInWithOtp({phone: number});
                         if (error) throw error;
                         if (!sent) {
                           setSent(true);
-                          setMessage('SMS orqali yuborilgan kodni kiriting.');
+                          setMessage(tr("SMS orqali yuborilgan kodni kiriting."));
                         }
                       });
                     }}
                   >
-                    <label>
-                      Telefon raqami
-                      <input
+                    <label>{tr(" Telefon raqami ")}<input
                         type="tel"
                         required
                         readOnly={sent}
@@ -261,9 +250,7 @@ export function Account({onShop}: {onShop: () => void}) {
                       />
                     </label>
                     {sent && (
-                      <label>
-                        SMS kodi
-                        <input
+                      <label>{tr(" SMS kodi ")}<input
                           required
                           autoComplete="one-time-code"
                           inputMode="numeric"
@@ -280,7 +267,7 @@ export function Account({onShop}: {onShop: () => void}) {
                       }
                     >
                       <Smartphone size={17} />
-                      {sent ? 'Kodni tasdiqlash' : 'SMS kod olish'}
+                      {sent ? tr("Kodni tasdiqlash") : tr("SMS kod olish")}
                     </button>
                     {sent && (
                       <button
@@ -289,9 +276,7 @@ export function Account({onShop}: {onShop: () => void}) {
                           setSent(false);
                           setCode('');
                         }}
-                      >
-                        Raqamni o‘zgartirish yoki yangi kod olish
-                      </button>
+                      >{tr(" Raqamni o‘zgartirish yoki yangi kod olish ")}</button>
                     )}
                   </form>
                 </>
@@ -306,3 +291,4 @@ export function Account({onShop}: {onShop: () => void}) {
     </section>
   );
 }
+

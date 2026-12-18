@@ -1,16 +1,19 @@
+import {tr} from '../locale';
 import {useEffect, useRef} from 'react';
 import {MapPin, Phone, ShoppingBag} from 'lucide-react';
 
-export type MiniAppTab = 'catalog' | 'sale' | 'premium' | 'cart' | 'admin' | 'account';
+export type MiniAppTab = 'free' | 'catalog' | 'sale' | 'premium' | 'cart' | 'admin' | 'account';
 
 interface MiniAppHeaderProps {
+  lang:string;
+  selectLanguage:(value:string)=>void;
   activeTab: MiniAppTab;
   onSelectTab: (tab: MiniAppTab) => void;
   cartCount: number;
 }
 
 export function MiniAppHeader({
-  activeTab,
+  activeTab,lang,selectLanguage,
   onSelectTab,
   cartCount,
 }: MiniAppHeaderProps) {
@@ -51,7 +54,7 @@ export function MiniAppHeader({
             className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#77354D] hover:underline whitespace-nowrap"
           >
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Manzil</span>
+            <span>{tr("Manzil")}</span>
           </a>
           <a
             href="tel:+998930700909"
@@ -63,6 +66,7 @@ export function MiniAppHeader({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button className="rounded-full border border-rose-200 px-3 py-2 text-xs font-bold text-[#77354D]" aria-label={lang==='uz'?'Русский':'O‘zbekcha'} onClick={()=>selectLanguage(lang==='uz'?'ru':'uz')}>{lang==='uz'?'RU':'UZ'}</button>
           <button
             type="button"
             onClick={() => onSelectTab('cart')}
@@ -73,7 +77,7 @@ export function MiniAppHeader({
             }`}
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-            <span>Savat</span>
+            <span className="hidden sm:inline">{tr("Savat")}</span>
             <span key={cartCount} className="sf-count tabular-nums font-semibold">({cartCount>99?'99+':cartCount})</span>
           </button>
         </div>
@@ -81,3 +85,4 @@ export function MiniAppHeader({
     </header>
   );
 }
+

@@ -1,4 +1,5 @@
-import {Gem, Tag, Flower2, ShoppingBag, UserRound} from 'lucide-react';
+import {tr} from '../locale';
+import {Gift,Gem, Tag, Flower2, ShoppingBag, UserRound} from 'lucide-react';
 import type {MiniAppTab} from './MiniAppHeader';
 
 interface BottomTabBarProps {
@@ -17,30 +18,31 @@ export function BottomTabBar({
     label: string;
     icon: typeof Flower2;
   }> = [
-    {id: 'catalog', label: 'Vitrina', icon: Flower2},
-    {id:'sale',label:'Aksiya',icon:Tag},
-    {id:'premium',label:'Premium',icon:Gem},
+    {id: 'catalog', label: tr("Gullar"), icon: Flower2},
+    {id:'sale',label:tr("Aksiya"),icon:Tag},
+    {id:'free',label:tr("Bepul"),icon:Gift},
+    {id:'premium',label:tr("Premium"),icon:Gem},
     {
       id: 'cart',
-      label: 'Savat',
+      label: tr("Savat"),
       icon: ShoppingBag,
     },
-    {id: 'account', label: 'Kabinet', icon: UserRound},
+    {id: 'account', label: tr("Kabinet"), icon: UserRound},
   ];
 
   return (
     <nav
-      aria-label="Mini App menyusi"
+      aria-label={tr("Mini App menyusi")}
       className="sf-tabs fixed bottom-0 left-0 right-0 z-40 border-t border-[#EADFD3] bg-[#FBF8F3]/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
     >
-      <div className="relative mx-auto grid h-[64px] max-w-5xl grid-cols-5 items-center">
+      <div className="relative mx-auto grid h-[64px] max-w-5xl grid-cols-6 items-center">
         <span className="sf-cursor" aria-hidden="true" style={{transform:'translateX('+tabs.findIndex(t=>t.id===activeTab)*100+'%)'}}/>
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
-              key={tab.id}
+              key={tab.id} data-tab={tab.id}
               type="button"
               onClick={() => onSelectTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
@@ -60,3 +62,4 @@ export function BottomTabBar({
     </nav>
   );
 }
+
