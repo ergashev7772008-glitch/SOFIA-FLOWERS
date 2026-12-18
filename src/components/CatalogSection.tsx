@@ -1,3 +1,4 @@
+import {tr} from '../locale';
 import {Stories} from './Stories';
 import {matchesSearch} from '../data/search';
 import {TriangleAlert, Check, Flower2, Minus, Plus, Search, X} from 'lucide-react';
@@ -34,9 +35,10 @@ export function CatalogSection({
   const [modalImage, setModalImage] = useState<string>('');
 
   const query=useDeferredValue(searchQuery);
+  const language=tr("Gullar");
   const filteredProducts = useMemo(() => {
     return products.flatMap(product=>{
-      if(displayCategory(product)!==selectedCategory || !matchesSearch(product,query))return [];
+      if(displayCategory(product)!==selectedCategory || (!matchesSearch(product,query) && !matchesSearch({...product,description:tr(product.description)},query)))return [];
       const sizes=product.sizes.filter(({price})=>range===0 ||
         (range===1 && price>=300000 && price<500000) ||
         (range===2 && price>=500000 && price<=1000000) ||
@@ -45,7 +47,7 @@ export function CatalogSection({
       const size=sizes.reduce((a,b)=>a.price<=b.price?a:b);
       return [{product,size}];
     });
-  }, [products, selectedCategory, query, range]);
+  }, [products, selectedCategory, query, range,language]);
 
   const openModal = (product: BouquetProduct,currentSize:BouquetSizeOption) => {
     setFailedImage('');
@@ -80,11 +82,11 @@ export function CatalogSection({
         <div className="sf-heading">
           <p className="text-[13px] font-medium text-[#77354D]">
             {telegramUserFirstName
-              ? `Salom, ${telegramUserFirstName} · Ish vaqti: 10:00 – 00:00`
-              : 'Ish vaqti: 10:00 – 00:00 · 600 000 so‘mdan bepul yetkazish'}
+              ? `${tr('Salom')}, ${telegramUserFirstName} · ${tr('Ish vaqti')}: 10:00 – 00:00`
+              : tr("Ish vaqti: 10:00 – 00:00 · 600 000 so‘mdan bepul yetkazish")}
           </p>
           <h1 className="font-display text-balance mt-1 text-3xl font-semibold tracking-tight text-[#241C19] sm:text-4xl">
-            {selectedCategory}
+            {tr(selectedCategory)}
           </h1>
         </div>
 
@@ -97,15 +99,15 @@ export function CatalogSection({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Gul yoki rang bo‘yicha qidirish..."
-            aria-label="Gullar katalogidan qidirish"
+            placeholder={tr("Gul yoki rang bo‘yicha qidirish...")}
+            aria-label={tr("Gullar katalogidan qidirish")}
             className="taste-surface min-h-[44px] w-full rounded-xl pl-10 pr-4 text-sm text-[#241C19] placeholder:text-[#645A57]/80 focus:border-[#77354D] focus:outline-none focus:ring-2 focus:ring-[#77354D]/20"
           />
         </div>
       </div>
 
-      <div role="group" aria-label="Narx bo‘yicha saralash, so‘m" className="sf-filters">
-        {['Barchasi','300 000 – 500 000','500 000 – 1 000 000','1 000 000 dan yuqori'].map((label,i)=>
+      <div role="group" aria-label={tr("Narx bo‘yicha saralash, so‘m")} className="sf-filters">
+        {[tr("Barchasi"),'300 000 – 500 000','500 000 – 1 000 000',tr("1 000 000 dan yuqori")].map((label,i)=>
           <button key={label} type="button" className="taste-btn" aria-pressed={range===i}
             onClick={()=>setRange(i===range?0:i)}>{label}</button>)}
       </div>
@@ -113,23 +115,14 @@ export function CatalogSection({
       {products.length === 0 ? (
         <div className="taste-surface mt-8 rounded-2xl p-10 text-center">
           <Flower2 className="mx-auto h-9 w-9 text-[#77354D]" aria-hidden="true" />
-          <h2 className="font-display mt-3 text-2xl font-semibold text-[#241C19]">
-            Yangi mahsulotlar tez orada qo‘shiladi
-          </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[#645A57]">
-            Tayyor buketlar katalogi yangilanmoqda. Siz yuboradigan gullar rasmlari va
-            narxlari shu yerda ko‘rinadi.
-          </p>
+          <h2 className="font-display mt-3 text-2xl font-semibold text-[#241C19]">{tr(" Yangi mahsulotlar tez orada qo‘shiladi ")}</h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[#645A57]">{tr(" Tayyor buketlar katalogi yangilanmoqda. Siz yuboradigan gullar rasmlari va narxlari shu yerda ko‘rinadi. ")}</p>
         </div>
       ) : filteredProducts.length === 0 ? (
         <div className="taste-surface mt-8 rounded-2xl p-10 text-center">
           <Flower2 className="mx-auto h-8 w-8 text-[#77354D]" aria-hidden="true" />
-          <p className="mt-3 text-base font-medium text-[#241C19]">
-            So‘rovingiz bo‘yicha buket topilmadi
-          </p>
-          <p className="mt-1 text-sm text-[#645A57]">
-            Boshqa narxni tanlang yoki qidiruvni tozalang.
-          </p>
+          <p className="mt-3 text-base font-medium text-[#241C19]">{tr(" So‘rovingiz bo‘yicha buket topilmadi ")}</p>
+          <p className="mt-1 text-sm text-[#645A57]">{tr(" Boshqa narxni tanlang yoki qidiruvni tozalang. ")}</p>
           <button
             type="button"
             onClick={() => {
@@ -137,14 +130,12 @@ export function CatalogSection({
               setSearchQuery('');
             }}
             className="taste-btn mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-[#77354D] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#59253A]"
-          >
-            Filtrlarni tozalash
-          </button>
+          >{tr(" Filtrlarni tozalash ")}</button>
         </div>
       ) : (
-        <div key={selectedCategory} className="sf-grid mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+        <div key={tr(selectedCategory)} className="sf-grid mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {filteredProducts.map(({product,size},i) => <button key={product.id} type="button" onClick={() => openModal(product,size)}
-            aria-label={product.name + ', '+formatSom(size.price)+' — batafsil'} className="taste-card sf-product overflow-hidden rounded-2xl bg-[#F4EDE4] focus-visible:ring-2 focus-visible:ring-[#77354D]">
+            aria-label={product.name + ', '+formatSom(size.price)+tr(" — batafsil")} className="taste-card sf-product overflow-hidden rounded-2xl bg-[#F4EDE4] focus-visible:ring-2 focus-visible:ring-[#77354D]">
             <span className="block overflow-hidden"><img src={product.image} alt={product.name} loading={i<3?'eager':'lazy'} fetchPriority={i===0?'high':'auto'} decoding="async" className="taste-photo aspect-[4/5] w-full object-cover" /></span>
             <strong className="sf-price">{formatSom(size.price)}</strong>
           </button>)}
@@ -159,7 +150,7 @@ export function CatalogSection({
           onCancel={() => setActiveId(null)}
           onClick={event => { if (event.target === event.currentTarget) setActiveId(null); }}
         >
-          <button type="button" className="sf-close" onClick={() => setActiveId(null)} aria-label="Oynani yopish">
+          <button type="button" className="sf-close" onClick={() => setActiveId(null)} aria-label={tr("Oynani yopish")}>
             <X className="h-5 w-5" />
           </button>
           <div className="sf-bouquet-scroll">
@@ -214,7 +205,7 @@ export function CatalogSection({
                 <div className="flex items-start justify-between gap-4 md:pr-10">
                   <div>
                     <p className="text-xs text-[#77354D] font-medium">
-                      {displayCategory(activeProduct)} · {activeProduct.deliveryTime}
+                      {tr(displayCategory(activeProduct))} · {tr(activeProduct.deliveryTime)}
                     </p>
                     <h3
                       id="pdp-title"
@@ -227,30 +218,30 @@ export function CatalogSection({
                 </div>
 
                 <p className="mt-3 text-sm leading-relaxed text-[#645A57]">
-                  {activeProduct.description}
+                  {tr(activeProduct.description)}
                 </p>
                 <aside role="note" className="mt-4 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-950">
                   <span className="grid size-10 shrink-0 -rotate-6 place-items-center rounded-xl border-2 border-white bg-amber-300 shadow-sm"><TriangleAlert size={24} aria-hidden="true"/></span>
-                  <p><strong className="block mb-1">E’tibor bering</strong>Tabiiy gullarning rangi va shakli rasmdagidan biroz farq qilishi mumkin. Istasangiz, florist tayyor buket rasmini yuboradi.</p>
+                  <p><strong className="block mb-1">{tr("E’tibor bering")}</strong>{tr("Tabiiy gullarning rangi va shakli rasmdagidan biroz farq qilishi mumkin. Istasangiz, florist tayyor buket rasmini yuboradi.")}</p>
                 </aside>
 
                 <div className="mt-5">
-                  <p className="text-xs font-medium text-[#241C19]">Ranglar uyg‘unligi</p>
+                  <p className="text-xs font-medium text-[#241C19]">{tr("Ranglar uyg‘unligi")}</p>
                   <div className="mt-2 flex flex-wrap gap-3">
                     {activeProduct.palette.map((swatch) => (
-                      <div key={swatch.name} className="flex items-center gap-2 text-xs text-[#645A57]">
+                      <div key={tr(swatch.name)} className="flex items-center gap-2 text-xs text-[#645A57]">
                         <span
                           className="h-4 w-4 inline-block shrink-0 rounded-full border border-black/20"
                           style={{backgroundColor: swatch.hex}}
                         />
-                        <span>{swatch.name}</span>
+                        <span>{tr(swatch.name)}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 <div className="mt-5">
-                  <p className="text-xs font-medium text-[#241C19]">Buket o‘lchamini tanlang</p>
+                  <p className="text-xs font-medium text-[#241C19]">{tr("Buket o‘lchamini tanlang")}</p>
                   <div className="mt-2 grid grid-cols-1 gap-2">
                     {activeProduct.sizes.map((size) => {
                       const isSelected = size.id === activeModalSize.id;
@@ -266,8 +257,8 @@ export function CatalogSection({
                           }`}
                         >
                           <span>
-                            <span className="font-medium text-[#241C19]">{size.label}</span>{' '}
-                            <span className="text-xs text-[#645A57]">· {size.stemCount}</span>
+                            <span className="font-medium text-[#241C19]">{tr(size.label)}</span>{' '}
+                            <span className="text-xs text-[#645A57]">· {tr(size.stemCount)}</span>
                           </span>
                           <span className="flex items-center gap-2">
                             {size.originalPrice && size.originalPrice > size.price ? (
@@ -301,7 +292,7 @@ export function CatalogSection({
                     <button
                       type="button"
                       onClick={() => setModalQty((q) => Math.max(1, q - 1))}
-                      aria-label="Soni kamaytirish"
+                      aria-label={tr("Soni kamaytirish")}
                       className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-xl text-[#241C19] hover:bg-[#F4EDE4]"
                     >
                       <Minus className="h-4 w-4" />
@@ -312,7 +303,7 @@ export function CatalogSection({
                     <button
                       type="button"
                       onClick={() => setModalQty((q) => Math.min(20, q + 1))}
-                      aria-label="Soni ko‘paytirish"
+                      aria-label={tr("Soni ko‘paytirish")}
                       className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-[#241C19] hover:bg-[#F4EDE4]"
                     >
                       <Plus className="h-4 w-4" />
@@ -327,8 +318,7 @@ export function CatalogSection({
                     }}
                     className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#77354D] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#59253A]"
                   >
-                    <span className="tabular-nums">
-                      Savatga qo‘shish · {formatSom(activeModalSize.price * modalQty)}
+                    <span className="tabular-nums">{tr(" Savatga qo‘shish · ")}{formatSom(activeModalSize.price * modalQty)}
                     </span>
                   </button>
                 </div>
@@ -340,3 +330,4 @@ export function CatalogSection({
     </section>
   );
 }
+

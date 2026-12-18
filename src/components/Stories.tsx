@@ -1,3 +1,4 @@
+import {tr} from '../locale';
 import {flushSync} from 'react-dom';
 import {useLayoutEffect,useEffect,useRef,useState} from 'react';
 import {Plus,X,Pause,Play,Volume2,VolumeX,Trash2} from 'lucide-react';
@@ -21,7 +22,7 @@ export function Stories({auth}:{auth?:string}){
     if(version.current===ticket)set(data);
   }
   useEffect(()=>{
-    const update=()=>{if(!document.hidden)void refresh().catch(()=>{if(auth)say('Hikoyalar yuklanmadi.');});};
+    const update=()=>{if(!document.hidden)void refresh().catch(()=>{if(auth)say(tr("Hikoyalar yuklanmadi."));});};
     update();
     const timer=setInterval(update,60000);
     window.addEventListener('focus',update);
@@ -31,7 +32,7 @@ export function Stories({auth}:{auth?:string}){
     if(!auth||busy)return;
     const ext=extensions[file.type];
     if(!ext||file.size>50*1024*1024||!file.size){say('JPG, PNG, WebP, MP4, MOV yoki WebM tanlang. Ko‘pi bilan 50 MB.');return;}
-    wait(true);say('Yuklanmoqda…');
+    wait(true);say(tr('Yuklanmoqda…'));
     try{
       const {upload}=await import('@vercel/blob/client');
       await upload('shop/stories/'+crypto.randomUUID()+'.'+ext,file,{
@@ -55,24 +56,25 @@ export function Stories({auth}:{auth?:string}){
   const index=items.findIndex(s=>s.id===current);
   if(!auth&&!items.length)return null;
   return <div className={auth?'mb-5 rounded-2xl bg-white p-4 text-[#542036]':'mb-5 text-[#fff2e9]'}>
-    {auth&&<><h2 className="text-2xl font-semibold">Hikoyalar</h2>
+    {auth&&<><h2 className="text-2xl font-semibold">{tr("Hikoyalar")}</h2>
       <p className="text-sm">24 soat · Rasm yoki video · 50 MB gacha</p>
       <input type="file" hidden ref={input} accept={Object.keys(extensions).join(',')} onChange={e=>{
         const file=e.target.files?.[0];e.target.value='';if(file)void publish(file);
       }}/>
       <div role="status" className="text-sm">{msg}</div></>}
-    <div aria-label="Hikoyalar" className="flex gap-3 overflow-x-auto py-2">
+    <div aria-label={tr("Hikoyalar")} className="flex gap-3 overflow-x-auto px-2 py-3">
       {auth&&<button type="button" disabled={busy} className="flex shrink-0 flex-col items-center gap-1 text-xs" onClick={()=>input.current?.click()}>
-        <span className="grid size-[74px] place-items-center rounded-full border-2 border-dashed border-[#77354d] bg-[#fff3f6]"><Plus/></span>Qo‘shish</button>}
+        <span className="grid size-[74px] place-items-center rounded-full border-2 border-dashed border-[#77354d] bg-[#fff3f6]"><Plus/></span>{tr("Qo‘shish")}</button>}
       {items.map((s,i)=><div key={s.id} className="shrink-0 text-center">
-        <button type="button" aria-label={i+1+'-hikoyani ochish'} onClick={()=>flushSync(()=>open(s.id))}
-          style={{background:seen(s.id)?'#baa6ad':'linear-gradient(45deg,#ffc982,#fc6497,#ac65db)'}}
-          className="relative block size-[74px] rounded-full p-[3px]">
+        <button type="button" aria-label={i+1+tr("-hikoyani ochish")} onClick={()=>flushSync(()=>open(s.id))}
+          data-fresh={!seen(s.id)} style={{background:seen(s.id)?'#c8bec2':'conic-gradient(from 205deg,#ffb900,#ff3939,#fa007b,#9135ff,#ff007b,#ffb900)'}}
+          className="relative block size-[74px] rounded-full p-[4px]">
           <span className="block size-full overflow-hidden rounded-full border-[3px] border-white bg-[#77354d]">
           {s.video?<><video id={'story-'+s.id} src={src(s)} muted playsInline preload={i===0||i===index+1?'auto':'metadata'} className="size-full object-cover"/><Play size={22} fill="white" className="absolute left-[26px] top-[26px] text-white"/></>:
             <img alt="" loading="lazy" src={src(s)} className="size-full object-cover"/>}</span>
+          {!seen(s.id)&&<b className="sf-new">{tr("Yangi")}</b>}
         </button>
-        {auth&&<button type="button" disabled={busy} onClick={()=>remove(s.id)} className="mt-1 inline-flex items-center gap-1 py-2 text-xs"><Trash2 size={14}/>O‘chirish</button>}
+        {auth&&<button type="button" disabled={busy} onClick={()=>remove(s.id)} className="mt-1 inline-flex items-center gap-1 py-2 text-xs"><Trash2 size={14}/>{tr("O‘chirish")}</button>}
       </div>)}
     </div>
     {index>=0&&<Viewer items={items} index={index} open={open}/>}
@@ -88,7 +90,7 @@ function Viewer({items,index,open}:{items:Story[];index:number;open:(id:string)=
     return ()=>{el.close();root.style.overflow=old;};
   },[]);
   function move(n:number){open(items[Math.max(0,index+n)]?.id||'');}
-  return <dialog ref={modal} aria-label="SOFIA FLOWERS hikoyalari" onCancel={()=>open('')}
+  return <dialog ref={modal} aria-label={tr("SOFIA FLOWERS hikoyalari")} onCancel={()=>open('')}
     onKeyDown={e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1);}}
     style={{position:'fixed',inset:0,width:'100%',height:'100dvh',maxHeight:'100%',maxWidth:'100%',margin:0,padding:0,background:'#130910',color:'white'}}>
     <style>{`
@@ -191,7 +193,7 @@ function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:nu
   return <div ref={frame} className="storyFrame relative mx-auto h-full overflow-hidden select-none">
     {story.video?<div ref={slot} className={media}/>: 
       <img alt="SOFIA FLOWERS" src={src(story)} className={media} onLoad={loaded} onError={()=>fail(true)}/>}
-    {(!ready||error)&&<p className="absolute top-1/2 w-full text-center">{error?'Ochilmadi. Keyingisiga o‘tish uchun o‘ng tomonni bosing.':'Yuklanmoqda…'}</p>}
+    {(!ready||error)&&<p className="absolute top-1/2 w-full text-center">{error?tr("Ochilmadi. Keyingisiga o‘tish uchun o‘ng tomonni bosing."):tr('Yuklanmoqda…')}</p>}
     <div className="absolute inset-0 touch-none" onPointerDown={e=>{
       held.current=true;e.currentTarget.setPointerCapture(e.pointerId);start.current=[e.clientX,e.clientY,Date.now()];
       if(!paused)video.current?.pause();
@@ -209,16 +211,17 @@ function Slide({story,move,muted,mute,count,index,close}:{story:Story;move:(n:nu
       else if(Math.abs(dx)>42)move(dx<0?1:-1);
       else if(Date.now()-t<350)move(x-e.currentTarget.getBoundingClientRect().left<e.currentTarget.clientWidth*.35?-1:1);
     }}/>
-    {blocked&&<button type="button" className="absolute bottom-[12%] left-1/2 -translate-x-1/2 flex items-center gap-2 whitespace-nowrap rounded-full bg-black/75 px-5 py-3 text-white" onClick={toggleSound}><Volume2 size={19}/>Ovozni yoqish</button>}
+    {blocked&&<button type="button" className="absolute bottom-[12%] left-1/2 -translate-x-1/2 flex items-center gap-2 whitespace-nowrap rounded-full bg-black/75 px-5 py-3 text-white" onClick={toggleSound}><Volume2 size={19}/>{tr("Ovozni yoqish")}</button>}
     <div className="pointer-events-none [&_button]:pointer-events-auto absolute inset-x-0 top-0 bg-gradient-to-b from-black/80 to-transparent px-3 pb-8" style={{paddingTop:'calc(env(safe-area-inset-top) + 12px)'}}>
       <div className="flex gap-1">{Array.from({length:count},(_,i)=><div key={i} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35"><div ref={i===index?bar:null} className="h-full origin-left bg-white" style={{transform:'scaleX('+(i<index?1:0)+')'}}/></div>)}</div>
       <div className="mt-2 flex items-center">
         <img src="/sofia-wordmark.svg" alt="SOFIA FLOWERS" width="90"/>
         <span className="ml-2 mr-auto text-xs">{new Date(story.created).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tashkent'})}</span>
-        {story.video&&<button className="p-3" aria-label={muted||blocked?'Ovozni yoqish':'Ovozni o‘chirish'} onClick={toggleSound}>{muted||blocked?<VolumeX/>:<Volume2/>}</button>}
-        <button className="p-3" aria-label={paused?'Davom etish':'Pauza'} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</button>
-        <button className="p-3" aria-label="Yopish" onClick={close}><X/></button>
+        {story.video&&<button className="p-3" aria-label={muted||blocked?tr("Ovozni yoqish"):tr("Ovozni o‘chirish")} onClick={toggleSound}>{muted||blocked?<VolumeX/>:<Volume2/>}</button>}
+        <button className="p-3" aria-label={paused?tr("Davom etish"):tr("Pauza")} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</button>
+        <button className="p-3" aria-label={tr("Yopish")} onClick={close}><X/></button>
       </div>
     </div>
   </div>;
 }
+

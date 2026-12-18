@@ -1,3 +1,4 @@
+import {inviteCode,referralPoints} from './src/server/referrals.ts';
 import {storyRoutes} from './src/server/stories.ts';
 import {readRewards,award,available,discountFor,type Rewards} from './src/rewards.ts';
 import {replay} from './src/flight.ts';
@@ -798,11 +799,13 @@ export async function createAppServer() {
     res.set('Cache-Control', 'private, no-store');
     const accountId = await verifiedAccount(req, res);
     if (!accountId) return;
-    const orders = (await getOrdersFromDb()).filter(order => order.accountId === accountId)
+    const allOrders=await getOrdersFromDb();
+    const referrals=referralPoints(allOrders,accountId);
+    const orders = allOrders.filter(order => order.accountId === accountId)
       .map(({orderNumber, status, subtotal, total}) => ({orderNumber, status, total,
         points: status === 'Yetkazib berildi' ? Math.floor(subtotal / 10) : 0}));
     const {r}=await checkedRewards("promo-" + accountId);
-    res.json({orders, gamePoints:r.game, nextBonus:r.resetAt, points: balance(r) + orders.reduce((sum, order) => sum + order.points, 0)});
+    res.json({orders, referrals, invite:inviteCode(accountId), gamePoints:r.game, nextBonus:r.resetAt, points: referrals + balance(r) + orders.reduce((sum, order) => sum + order.points, 0)});
   }));
 
   app.post('/api/orders', route(async (req, res) => {
@@ -866,6 +869,8 @@ export async function createAppServer() {
       createdAt: new Date().toISOString(),
       status: 'Qabul qilindi',
       accountId,
+      referral:accountId && typeof body.referral==='string' && /^[a-f0-9]{32}$/.test(body.referral)
+        && body.referral!==inviteCode(accountId) ? body.referral : undefined,
       customerName: customerName.slice(0, 80),
       customerPhone: customerPhone.slice(0, 40),
       recipientName: body.recipientName ? String(body.recipientName).trim().slice(0, 80) : undefined,

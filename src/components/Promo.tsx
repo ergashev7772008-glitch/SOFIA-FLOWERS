@@ -1,7 +1,8 @@
+import {tr} from '../locale';
 import {limit,flightPoints} from '../rewards';
 import {useEffect,useRef,useState} from 'react';
-import {Instagram,Send,X} from 'lucide-react';
-import {customerHeaders,customerAuth} from '../customerAuth';
+import {Instagram,Send} from 'lucide-react';
+import {customerHeaders} from '../customerAuth';
 import {flight} from '../flight';
 
 type Social = 'instagram'|'telegram';
@@ -17,7 +18,16 @@ async function request(action:string,data={}) {
 }
 
 export function Promo({login}:{login:()=>void}) {
-  const dialog=useRef<HTMLDialogElement>(null);
+  const [info,update]=useState<{invite:string;referrals:number;orders:{points:number}[]}|null>(null);
+  const [copy,copied]=useState('');
+  async function invite(){
+    if(!info)return;
+    const url=location.origin+'/?ref='+info.invite;
+    try{
+      if(navigator.share) await navigator.share({title:'SOFIA FLOWERS',url});
+      else {await navigator.clipboard.writeText(url);copied(tr("Havola nusxalandi"))}
+    }catch(e){if((e as Error).name!=='AbortError')copied(url)}
+  }
   const links={instagram:'https://www.instagram.com/sofiafloweers/',telegram:'https://t.me/sofia_flowerss'};
   const [opened,mark]=useState<Partial<Record<Social,boolean>>>({});
   const [status,set]=useState<Status|null>(null);
@@ -28,28 +38,26 @@ export function Promo({login}:{login:()=>void}) {
   const [msg,say]=useState('');
   const [guest,setGuest]=useState(true);
   useEffect(()=>{
-    const show=()=>{
-      dialog.current?.showModal();
-      customerHeaders().then(async h=>{
-        setGuest(!h.Authorization);
-        set(h.Authorization?await request('status'):null);
-      }).catch(()=>say('Kabinetni qayta oching.'));
-    };
-    const refresh=()=>{
-      if(dialog.current?.open && !dialog.current.querySelector('canvas') && !document.hidden)
-        customerHeaders().then(async h=>{
-          if(h.Authorization) set(await request('status'));
-        }).catch(()=>{});
-    };
+    let live=true;
+    async function refresh(){
+      if(document.hidden || document.querySelector('.sfWelcome canvas'))return;
+      try{
+        const headers=await customerHeaders();
+        if(!live)return;
+        setGuest(!headers.Authorization);
+        if(!headers.Authorization){set(null);update(null);return}
+        const state=await request('status');
+        if(live)set(state);
+        const res=await fetch('/api/account',{headers,cache:'no-store'});
+        if(!res.ok)throw Error();
+        const account=await res.json();
+        if(live)update(account);
+      }catch{if(live)say(tr("Kabinetni qayta oching."))}
+    }
+    void refresh();
     const timer=setInterval(refresh,30000);
     window.addEventListener('focus',refresh);
-    window.addEventListener('show-promo',show);
-    try {
-      if (!sessionStorage.sofiaWelcome && !location.search.includes('kabinet')) {
-        show(); sessionStorage.sofiaWelcome='1';
-      }
-    } catch {show();}
-    return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh);window.removeEventListener('show-promo',show);};
+    return ()=>{live=false;clearInterval(timer);window.removeEventListener('focus',refresh)};
   },[]);
   useEffect(()=>{
     if (!status?.resetAt) return;
@@ -63,36 +71,36 @@ export function Promo({login}:{login:()=>void}) {
       set(result);
       if(action==='start') {summary(null);play(result.run!);}
       else {
-        say(result.added?'+'+number(result.added)+' ball kartochkangizga qo‘shildi!':action==='finish' && result.resetAt?'Rekord uchun parvoz. Bu davr bonusi allaqachon olingan.':action==='finish'?'1 ball uchun kamida 4 ta to‘siqdan o‘ting.':'Yana urinib ko‘ring.');
+        say(result.added?'+'+number(result.added)+tr(" ball kartochkangizga qo‘shildi!"):action==='finish' && result.resetAt?tr("Rekord uchun parvoz. Bu davr bonusi allaqachon olingan."):action==='finish'?tr("1 ball uchun kamida 4 ta to‘siqdan o‘ting."):tr("Yana urinib ko‘ring."));
         window.dispatchEvent(new Event('refresh-points'));
       }
     } catch (e) {
       const error=(e as Error).message;
-      say(error==='422'?'Obuna aniqlanmadi. Kodni yuboring va qayta tekshiring.':error==='409'?'Bu hisob avval bog‘langan yoki holat o‘zgargan.':'Bonus saqlanmadi. Kabinetdan qayta oching.');
+      say(error==='422'?tr("Obuna aniqlanmadi. Kodni yuboring va qayta tekshiring."):error==='409'?tr("Bu hisob avval bog‘langan yoki holat o‘zgargan."):tr("Bonus saqlanmadi. Kabinetdan qayta oching."));
     }
     finally {wait(false);}
   }
-  return <dialog ref={dialog} aria-label="Sofia bonuslari" onCancel={e=>{if(run||busy)e.preventDefault();}}
-    style={{margin:'auto',border:0,padding:0,width:'min(92vw,400px)',maxHeight:'90dvh',borderRadius:26,background:'#fff9f3',color:'#491325'}}
-    className="sfWelcome">
+  const purchases=info?.orders.reduce((sum,o)=>sum+o.points,0)??0;
+  const social=(Number(!!status?.instagram)+Number(!!status?.telegram))*20000;
+  const total=purchases+social+(info?.referrals??0)+(status?.game??0);
+  return <section className="sfWelcome mx-auto mt-4 max-w-lg rounded-3xl overflow-hidden bg-[#fff9f3] text-[#491325]">
     {run?<Garden run={run} remaining={status?.resetAt?0:limit} finish={(frames,taps,score)=>{
       summary(score);play(null);
       let high=Math.max(best,score);
       try{high=Math.max(high,Number(localStorage.sfFlightBest)||0);localStorage.sfFlightBest=String(high);}catch{}
       record(high);void submit('finish',{run:run.id,frames,taps});}}/>:
     round!==null?<div className="text-center p-6 bg-gradient-to-b from-rose-50 to-white">
-      <p className="text-xs tracking-widest">GULZOR PARVOZI</p>
-      <h2 className="text-3xl font-serif my-4">{round>=100?'Mukammal parvoz!':'Parvoz yakunlandi'}</h2>
+      <p className="text-xs tracking-widest">{tr("GULZOR PARVOZI")}</p>
+      <h2 className="text-3xl font-serif my-4">{round>=100?tr("Mukammal parvoz!"):tr("Parvoz yakunlandi")}</h2>
       <div className="text-5xl font-bold">{round}</div>
-      <p className="mt-2">To‘siqlar · Rekord {best}</p>
-      <p className="my-4 text-sm" role="status">{busy?'Kuting…':msg}</p>
-      {status && <button disabled={busy} className={primary} onClick={()=>submit('start')}>Qayta o‘ynash</button>}
-      {status?.resetAt ? <p className="text-xs mt-3">Keyingi bonus · {nextDate(status.resetAt)}</p> : null}
-      <button disabled={busy} className="mt-4 underline" onClick={()=>{summary(null);say('');}}>Bonuslarga qaytish</button>
+      <p className="mt-2">{tr("To‘siqlar · Rekord ")}{best}</p>
+      <p className="my-4 text-sm" role="status">{busy?tr("Kuting…"):msg}</p>
+      {status && <button disabled={busy} className={primary} onClick={()=>submit('start')}>{tr("Qayta o‘ynash")}</button>}
+      {status?.resetAt ? <p className="text-xs mt-3">{tr("Keyingi bonus · ")}{nextDate(status.resetAt)}</p> : null}
+      <button disabled={busy} className="mt-4 underline" onClick={()=>{summary(null);say('');}}>{tr("Bonuslarga qaytish")}</button>
     </div>:<div className="text-center relative">
       <style>{`
-        .sfWelcome::backdrop{background:#200d1ba6}
-        .sfWelcome[open]{animation:sfReveal .34s cubic-bezier(.22,1,.36,1) both}
+                .sfWelcome{animation:sfReveal .34s cubic-bezier(.22,1,.36,1) both}
         .sfHero{position:relative;isolation:isolate;overflow:hidden;color:#fff8eb;padding:22px 12px 20px;background:#632C41}
         .sfHero svg{position:absolute;z-index:-1;top:50%;opacity:.46;width:118px;overflow:visible}
         .sfHero ellipse{transform-box:view-box;transform-origin:center;animation:sfBloom 1s ease-out both}
@@ -105,7 +113,7 @@ export function Promo({login}:{login:()=>void}) {
         @keyframes sfReveal{from{opacity:0;transform:translateY(24px) scale(.93)}to{opacity:1;transform:none}}
         @keyframes sfRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
         @keyframes sfBloom{from{opacity:0;scale:.1}to{opacity:1;scale:1}}
-        @media(prefers-reduced-motion:reduce){.sfWelcome[open],.sfHero ellipse,.sfWelcome .sfOffer{animation:none}}
+        @media(prefers-reduced-motion:reduce){.sfWelcome,.sfHero ellipse,.sfWelcome .sfOffer{animation:none}}
         @media(max-width:370px){.sfOffer .sfAction{padding:8px;font-size:11px}.sfOffer .sfIcon{width:32px;height:34px}.sfOffer>a{gap:6px}}
       `}</style>
       <div className="sfHero">
@@ -115,42 +123,54 @@ export function Promo({login}:{login:()=>void}) {
           </g>)}
           <circle cx="60" cy="60" r="10" fill="#ffdcaf"/>
         </svg>)}
-        <button aria-label="Yopish" className="absolute right-1 top-1 p-3" onClick={()=>dialog.current?.close()}><X size={20}/></button>
         <img className="mx-auto" src="/sofia-wordmark.svg" alt="SOFIA FLOWERS" width="128" height="52"/>
-        <h2 className="font-serif text-[32px] leading-tight mt-3">Obuna bo‘ling</h2>
-        <p className="text-sm mt-1">40 000 so‘mgacha chegirma oling</p>
+        <h2 className="text-sm mt-2">{tr('Bepul')} · {tr('Ballarim')}</h2>
+        <p className="font-serif text-4xl my-2" aria-live="polite">{status&&info?number(total):'—'} {tr('ball')}</p>
+        {status&&info&&<div className="grid grid-cols-2 gap-2 px-2 text-xs">
+          {[[tr('Xaridlar'),purchases],[tr('Takliflar'),info.referrals],[tr('Obunalar'),social],[tr('O‘yin'),status.game]].map(([label,n])=>
+            <div key={label} className="rounded-xl bg-white/15 p-2">{label} <b>{number(Number(n))}</b></div>)}
+        </div>}
       </div>
       <div className="p-4">
+      {guest&&<button className={primary+' mb-3'} onClick={login}>{tr('Ball olish uchun kirish')}</button>}
+      <div className="rounded-2xl border border-rose-100 bg-white mb-3 p-4">
+        <h3 className="font-semibold">{tr('Do‘stingizni taklif qiling')} · +5 000</h3>
+        <p className="my-2 text-sm">{tr('Do‘stingiz havola orqali kirib, o‘z hisobidan bergan ilk buyurtmasi yetkazilgach, sizga ball beriladi.')}</p>
+        <button className={primary} disabled={!guest&&!info} onClick={guest?login:invite}>{tr('Havolani ulashish')} ↗</button>
+        <p role="status" className="break-all select-all">{tr(copy)}</p>
+      </div>
+      <p className="text-sm mb-3">{tr('Buyurtma yetkazilgach, gullar qiymatining 10 foizi ball bo‘lib qo‘shiladi.')}</p>
+      <h3 className="font-semibold mb-2">{tr('Obunalar')} · {tr('40 000 so‘mgacha chegirma oling')}</h3>
       {(['instagram','telegram'] as const).map(k=>
         <div key={k} className="sfOffer rounded-2xl bg-white border border-rose-100 p-3 mb-2">
           <a href={links[k]} target="_blank" rel="noopener noreferrer" onClick={()=>mark({...opened,[k]:true})}>
             <span className="sfIcon" style={{background:k==='instagram'?'linear-gradient(35deg,#f79738,#db256c,#7f3de1)':'linear-gradient(45deg,#0978be,#3cb9ed)'}}>{k==='instagram'?<Instagram/>:<Send size={21}/>}</span>
             <span><strong className="block">{k==='instagram'?'Instagram':'Telegram'}</strong>
-              <span className="text-xs">{status?.[k]?'✓ Tasdiqlangan':'+20 000 ball'}</span></span>
-            <span className="sfAction" style={{background:'#77354D'}}>{status?.[k]?'Ochish':'Obuna ↗'}</span>
+              <span className="text-xs">{status?.[k]?tr("✓ Tasdiqlangan"):tr("+20 000 ball")}</span></span>
+            <span className="sfAction" style={{background:'#77354D'}}>{status?.[k]?tr("Ochish"):tr("Obuna ↗")}</span>
           </a>
           {!status?.[k] && <div className="text-sm">
             {opened[k] && status && ((k==='telegram'?status.bot:status.ig)?<div className="mt-2">
               <button className="font-mono select-all" onClick={()=>navigator.clipboard?.writeText(status.code)}> {status.code} </button>
-              <p>Kodni nusxalab <a className="underline" target="_blank" rel="noopener noreferrer" href={k==='telegram'?'https://t.me/'+status.bot:links.instagram}>{k==='telegram'?'botga':'Instagram Direct’ga'}</a> yuboring.</p>
-              <button disabled={busy} className="font-bold p-2" onClick={()=>submit(k,{code:status.code})}>Obunani tekshirish</button>
-            </div>:<p>Avtomatik tekshiruv hali ulanmagan.</p>)}
+              <p>{tr("Kodni nusxalab ")}<a className="underline" target="_blank" rel="noopener noreferrer" href={k==='telegram'?'https://t.me/'+status.bot:links.instagram}>{k==='telegram'?tr('botga'):tr("Instagram Direct’ga")}</a>{tr(" yuboring.")}</p>
+              <button disabled={busy} className="font-bold p-2" onClick={()=>submit(k,{code:status.code})}>{tr("Obunani tekshirish")}</button>
+            </div>:<p>{tr("Avtomatik tekshiruv hali ulanmagan.")}</p>)}
           </div>}
         </div>)}
-      <p className="text-xs mb-3 leading-relaxed">Obunadan chiqsangiz, tegishli ball va ishlatilmagan chegirma bekor bo‘ladi.</p>
-      {!status?.ig && !status?.bot && <p className="text-xs mb-3">Obuna bonuslari tekshiruv yoqilgach beriladi.</p>}
+      <p className="text-xs mb-3 leading-relaxed">{tr("Obunadan chiqsangiz, tegishli ball va ishlatilmagan chegirma bekor bo‘ladi.")}</p>
+      {!status?.ig && !status?.bot && <p className="text-xs mb-3">{tr("Obuna bonuslari tekshiruv yoqilgach beriladi.")}</p>}
       <div className="rounded-2xl bg-[#F6E9EC] py-4 px-3 mb-3">
-        <h3 className="font-serif text-2xl">🐦 Gulzor parvozi</h3>
-        <p className="text-sm my-2">Har 4 ta to‘siq uchun 1 ball. 100 ta to‘siqdan keyin faqat rekord oshadi. Har 15 kunda kamida 4 ta to‘siqdan o‘tgan birinchi parvoz uchun 25 ballgacha beriladi.</p>
-        {status && <><p className="text-sm mb-2">{status.resetAt?'Kartochkaga yozildi · '+number(status.periodPoints)+' ball':'Bonus ochiq'}</p>
-          {!!status.resetAt && <p className="text-xs mb-3">Keyingi bonus · {new Date(status.resetAt).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>}
-          <button className={primary} disabled={busy} onClick={()=>submit('start')}>O‘ynash</button></>}
+        <h3 className="font-serif text-2xl">{tr("🐦 Gulzor parvozi")}</h3>
+        <p className="text-sm my-2">{tr("Har 4 ta to‘siq uchun 1 ball. 100 ta to‘siqdan keyin faqat rekord oshadi. Har 15 kunda kamida 4 ta to‘siqdan o‘tgan birinchi parvoz uchun 25 ballgacha beriladi.")}</p>
+        {status && <><p className="text-sm mb-2">{status.resetAt?tr("Kartochkaga yozildi · ")+number(status.periodPoints)+tr(' ball'):tr("Bonus ochiq")}</p>
+          {!!status.resetAt && <p className="text-xs mb-3">{tr("Keyingi bonus · ")}{new Date(status.resetAt).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>}
+          <button className={primary} disabled={busy} onClick={()=>submit('start')}>{tr("O‘ynash")}</button></>}
+        {guest&&<button className={primary} onClick={login}>{tr("O‘ynash")}</button>}
       </div>
-      <p role="status" className="text-sm mb-2">{busy?'Kuting…':msg}</p>
-      {guest && <button className={primary} onClick={()=>{dialog.current?.close();login();}}>{customerAuth?'Ball olish uchun kirish':'Kabinetga o‘tish'}</button>}
-      <button className="pt-4 text-sm underline" onClick={()=>dialog.current?.close()}>Davom etish</button></div>
+      <p role="status" className="text-sm mb-2">{busy?tr("Kuting…"):msg}</p>
+      </div>
     </div>}
-  </dialog>;
+  </section>;
 }
 
 function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:number,taps:number[],score:number)=>void}) {
@@ -217,12 +237,12 @@ function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:
       ctx.restore();
       ctx.fillStyle='#143b3cee';ctx.beginPath();ctx.roundRect(10,10,300,31,15);ctx.fill();
       ctx.fillStyle='white';ctx.font='bold 12px sans-serif';
-      ctx.fillText(level+'-bosqich',56,26);
-      ctx.fillText(score+' ta',152,26);
-      ctx.fillStyle='#ffdf90';ctx.fillText(remaining?'+'+number(flightPoints(score))+' ball':'Rekord',254,26);
+      ctx.fillText(level+tr('-bosqich'),56,26);
+      ctx.fillText(score+tr(' ta'),152,26);
+      ctx.fillStyle='#ffdf90';ctx.fillText(remaining?'+'+number(flightPoints(score))+tr(' ball'):tr("Rekord"),254,26);
       if(!frame){
         ctx.fillStyle='#183f43ee';ctx.beginPath();ctx.roundRect(51,240,218,44,22);ctx.fill();
-        ctx.fillStyle='white';ctx.font='bold 16px sans-serif';ctx.fillText('Uchish uchun bosing',160,262);
+        ctx.fillStyle='white';ctx.font='bold 16px sans-serif';ctx.fillText(tr("Uchish uchun bosing"),160,262);
       }
     }
     function tick(now:number){
@@ -246,7 +266,8 @@ function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:
   },[run]);
   return <div className="p-3 text-center">
     <canvas ref={canvas} width={640} height={760} style={{width:'min(100%,55dvh)',margin:'auto',touchAction:'none',borderRadius:18,background:'linear-gradient(#cfeee9,#fff4d8 70%,#e2eac9)'}}/>
-    <p className="text-sm my-3">Ekranni yoki probelni bosing. Har 5 ta to‘siqdan so‘ng tezlik oshadi.</p>
-    <button className={primary} onClick={()=>stop.current()}>Yakunlash va saqlash</button>
+    <p className="text-sm my-3">{tr("Ekranni yoki probelni bosing. Har 5 ta to‘siqdan so‘ng tezlik oshadi.")}</p>
+    <button className={primary} onClick={()=>stop.current()}>{tr("Yakunlash va saqlash")}</button>
   </div>;
 }
+

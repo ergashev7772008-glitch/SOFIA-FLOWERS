@@ -72,6 +72,7 @@ export interface OrderItemRecord {
 }
 
 export interface FlowerOrder {
+  referral?: string;
   accountId?: string;
   id: string;
   orderNumber: string;
@@ -609,7 +610,7 @@ export const DELIVERY_SLOTS: string[] = [
 ];
 
 export function formatSom(amount: number): string {
-  return `${amount.toLocaleString('ru-RU').replace(/,/g, ' ')} so'm`;
+  return `${amount.toLocaleString('ru-RU').replace(/,/g, ' ')} ${typeof document!=='undefined' && document.documentElement.lang==='ru'?'сум':"so'm"}`;
 }
 
 export function storefrontProduct(product: BouquetProduct): BouquetProduct {
