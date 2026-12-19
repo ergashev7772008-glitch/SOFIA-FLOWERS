@@ -258,7 +258,7 @@ export default function App() {
           )}
 
           {activeTab==='free' && <Promo shop={()=>handleSelectTab('catalog')} login={()=>handleSelectTab('account')}/>}
-          {activeTab === 'account' && <Account onShop={() => handleSelectTab('catalog')}/>}
+          {activeTab === 'account' && <Account products={catalog} onBonus={()=>handleSelectTab('free')} onBuy={(product,size)=>{handleAddToCart(product,size,1);handleSelectTab('cart')}} onShop={() => handleSelectTab('catalog')}/>}
           {activeTab === 'admin' && (
             <AdminPanel entries={entries} sync={sync} onEntries={next=>{revision.current++;setEntries(next)}} auth={auth} onUnlock={setAuth}
               products={products}
