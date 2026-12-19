@@ -1,12 +1,14 @@
 import {tr} from '../locale';
-import {Flower2, LogOut, ShoppingBag, ArrowRight, Smartphone} from 'lucide-react';
+import {Gift, Share2, Flower2, LogOut, ShoppingBag, ArrowRight, Smartphone} from 'lucide-react';
 import bouquet from '../assets/images/bouquet_velvet_roses_1796546181970.jpg';
 import {useEffect, useState} from 'react';
 import type {User} from '@supabase/supabase-js';
 import {customerAuth as auth, customerHeaders, phoneSignInEnabled} from '../customerAuth';
-import {formatSom} from '../data/catalog';
+import {formatSom,type BouquetProduct,type BouquetSizeOption} from '../data/catalog';
 
 interface Summary {
+  invite:string;
+  referrals:number;
   gamePoints:number;
   nextBonus:number;
   points: number;
@@ -15,7 +17,7 @@ interface Summary {
 const pointsText = (value: number) => value.toLocaleString('uz-UZ');
 const press =
   'cursor-pointer transition motion-safe:hover:-translate-y-0.5 active:scale-[.98] disabled:cursor-wait disabled:opacity-60';
-export function Account({onShop}: {onShop: () => void}) {
+export function Account({onShop,products,onBonus,onBuy}: {products:BouquetProduct[];onBonus:()=>void;onBuy:(p:BouquetProduct,s:BouquetSizeOption)=>void;onShop: () => void}) {
   const [user, setUser] = useState<User | null>(null);
   const [phone, setPhone] = useState('+998');
   const [phoneEnabled, setPhoneEnabled] = useState(false);
@@ -74,6 +76,24 @@ export function Account({onShop}: {onShop: () => void}) {
       document.removeEventListener('visibilitychange',refresh);clearInterval(timer);
     };
   }, [user]);
+  const [goal,setGoal]=useState('');
+  const [feedback,report]=useState('');
+  const key=user?'sofia.goal.'+user.id:'';
+  useEffect(()=>{report('');setGoal('');try{if(key)setGoal(localStorage.getItem(key)||'')}catch{}},[key]);
+  const options=products.flatMap(product=>product.sizes.filter(size=>size.price>0).map(size=>({product,size,id:JSON.stringify([product.id,size.id])}))).sort((a,b)=>a.size.price-b.size.price);
+  const chosen=options.find(o=>o.id===goal)||options[0];
+  const remaining=chosen?Math.max(0,chosen.size.price-(summary?.points||0)):0;
+  const ru=typeof document!=='undefined'&&document.documentElement.lang==='ru';
+  const t=(uz:string,rus:string)=>ru?rus:uz;
+  async function invite(){
+    if(!summary?.invite)return;
+    const url=location.origin+'/?ref='+encodeURIComponent(summary.invite);
+    report('');
+    try{
+      if(navigator.share)await navigator.share({title:'SOFIA FLOWERS',url});
+      else {await navigator.clipboard.writeText(url);report(t('Havola nusxalandi','Ссылка скопирована'))}
+    }catch(e){if((e as Error).name!=='AbortError')report(url)}
+  }
   const name = user?.user_metadata?.full_name;
   const contact = user?.email || user?.phone;
   async function run(action: () => Promise<void>) {
@@ -88,14 +108,14 @@ export function Account({onShop}: {onShop: () => void}) {
     }
   }
   return (
-    <section className="mx-auto max-w-2xl px-3 py-5 sm:py-9">
+    <section className="sf-profile mx-auto max-w-2xl px-3 py-5 sm:py-9">
       <div className="taste-surface overflow-hidden rounded-[28px]">
         <div className="flex items-center justify-between gap-3 p-5 sm:px-8">
           <div className="min-w-0">
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{tr("Shaxsiy kabinet")}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight break-words sm:text-4xl">{user && typeof name==="string" && name.trim()? t("Salom, ","Привет, ")+name.trim().split(/\s/)[0]:tr("Shaxsiy kabinet")}</h1>
             {user && (
               <p className="mt-1 break-words text-sm text-taupe">
-                {typeof name === 'string' && name && <strong>{name} · </strong>}
+                
                 {contact}
               </p>
             )}
@@ -124,33 +144,47 @@ export function Account({onShop}: {onShop: () => void}) {
           />
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#491325_44%,rgba(73,19,37,.9)_54%,transparent_95%)]" />
           <div className="p-5 sm:p-8">
-          <button className="w-full rounded-2xl bg-[#77354D] py-3 mb-5 text-white" onClick={()=>window.dispatchEvent(new Event("show-promo"))}>{tr("🐦 Bonuslar va o‘yin")}</button>
             <div className="flex items-center gap-2 text-sm font-semibold text-rose-100">
-              <Flower2 size={19} />
-              {user ? tr("Ballarim") : tr("Sodiqlik dasturi")}
+              <Flower2 size={19}/> SOFIA FLOWERS
             </div>
-            <div className="my-4 flex flex-wrap items-baseline gap-2 font-display font-semibold leading-none tabular-nums drop-shadow-md">
-              <span
-                className={
-                  summary && summary.points >= 1000000 ? 'text-4xl sm:text-6xl' : 'text-5xl sm:text-7xl'
-                }
-              >
-                {user ? (summary ? pointsText(summary.points) : '—') : '10%'}
-              </span>
-              <span className="text-2xl">{user ? tr('ball') : tr('bonus')}</span>
+            <div className="my-4 font-display text-4xl font-semibold tabular-nums sm:text-6xl">
+              {user ? (summary ? pointsText(summary.points) : '—') : '10%'} <span className="text-xl">{user?tr('ball'):tr('bonus')}</span>
             </div>
-            {user && summary && <div className="mb-3 w-fit rounded-xl bg-black/30 px-3 py-2 text-sm">
-              <strong>{tr("O‘yindan jami ")}{pointsText(summary.gamePoints)}{tr(" ball")}</strong>
-              <p>{summary.nextBonus ? tr("Keyingi bonus · ")+new Date(summary.nextBonus).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : tr("O‘yin bonusi hozir ochiq")}</p>
-            </div>}
-            <p className="max-w-[61%] text-[13px] leading-5 text-rose-50 sm:text-sm">
-              {user
-                ? tr("Buyurtma yetkazilgach, gullar qiymatining 10 foizi ball bo‘lib qo‘shiladi.")
-                : tr("Kabinet orqali buyurtma bering. Gullar yetkazilgach, ball yig‘asiz.")}
-            </p>
+            <p className="max-w-[72%] text-sm text-rose-50">{user?t('1 ball = 1 so‘m. Yetkazish alohida to‘lanadi.','1 балл = 1 сум. Доставка оплачивается отдельно.'):t('Gul xarid qiling, ball yig‘ing va keyingi guldastani ball bilan oling.','Копите баллы за покупки и оплачивайте ими следующий букет.')}</p>
           </div>
         </div>
-        <div className="p-5 sm:p-8">
+        <div className="px-4 pb-6 sm:px-7">
+          {!user&&<h2 className="mt-6 mb-3 text-xl font-semibold">{t('Kabinetga kirish','Войти в кабинет')}</h2>}
+          {user&&summary&&<>
+            {chosen&&<div className="sf-wish">
+              <img src={chosen.product.image} alt=""/>
+              <div className="min-w-0">
+                <label htmlFor="flower-goal">{t('Orzuyimdagi guldasta','Букет мечты')}</label>
+                <select id="flower-goal" value={chosen.id} onChange={e=>{setGoal(e.target.value);try{localStorage.setItem(key,e.target.value)}catch{}}}>
+                  {options.map(({product,size,id})=><option value={id} key={id}>{tr(product.name)} · {tr(size.label)} · {formatSom(size.price)}</option>)}
+                </select>
+                <strong>{formatSom(chosen.size.price)}</strong>
+              </div>
+              <div className="col-span-2" aria-live="polite">
+                <progress aria-label={t('Yig‘ilgan ball','Накоплено баллов')} value={Math.min(chosen.size.price,Math.max(0,summary.points))} max={chosen.size.price}/>
+                {remaining?t('Yana '+pointsText(remaining)+' ball kerak','Осталось '+pointsText(remaining)+' балл.'):t('Guldastaga ballingiz yetadi!','Баллов хватит на букет!')}
+              </div>
+              <button className="col-span-2" onClick={()=>onBuy(chosen.product,chosen.size)}><ShoppingBag size={17}/>{t('Savatga qo‘shish','В корзину')}</button>
+            </div>}
+            <div className="sf-shortcuts">
+              <button onClick={onBonus}><Gift size={21}/>{t('Ball yig‘ish','Копить баллы')}<small>{t('O‘yin va obunalar','Игра и подписки')}</small></button>
+              <button disabled={!summary.invite} onClick={invite}><Share2 size={20}/>{t('Do‘st taklif qilish','Пригласить друга')}<small>+5 000 {tr('ball')}</small></button>
+            </div>
+            <p role="status" className="break-all font-semibold select-all">{feedback}</p>
+            <p className="text-xs leading-5 text-taupe">{tr('Do‘stingiz havola orqali kirib, o‘z hisobidan bergan ilk buyurtmasi yetkazilgach, sizga ball beriladi.')}</p>
+            <details className="my-5 border-y border-pearl-border py-3 text-sm">
+              <summary className="cursor-pointer py-1 font-semibold">{t('Ballar qanday yig‘iladi?','Как накопить баллы?')}</summary>
+              <p className="my-2">{tr("Buyurtma yetkazilgach, gullar qiymatining 10 foizi ball bo‘lib qo‘shiladi.")}</p>
+              <p>{tr('Takliflar')} · {pointsText(summary.referrals)} {tr('ball')}</p>
+              <p>{tr("O‘yindan jami ")}{pointsText(summary.gamePoints)}{tr(" ball")}</p>
+              <p>{summary.nextBonus ? tr("Keyingi bonus · ")+new Date(summary.nextBonus).toLocaleString(ru?'ru-RU':'uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : tr("O‘yin bonusi hozir ochiq")}</p>
+            </details>
+          </>}
           {user ? (
             <>
               <div className="flex items-center justify-between gap-2">
@@ -183,7 +217,7 @@ export function Account({onShop}: {onShop: () => void}) {
                       <ShoppingBag className="hidden text-[#77354D] sm:block" size={19} />
                       <div className="min-w-0">
                         <strong className="break-all">{o.orderNumber}</strong>
-                        <p className="mt-1 text-xs text-taupe">{o.pickup&&o.status==='Yetkazib berildi'?tr('Topshirildi'):tr(o.status)}</p>
+                        <p className={"mt-1 text-xs font-semibold "+(o.status==="Bekor qilindi"?"text-red-800":"text-emerald-800")}>{o.pickup&&o.status==='Yetkazib berildi'?tr('Topshirildi'):tr(o.status)}</p>
                         <p className="mt-1 text-xs">{tr(o.pickup?'Do‘kondan olib ketish':'Yetkazib berish')} · {tr(o.slot)}</p>
                         {o.paid>0&&<p className="mt-1 text-xs text-emerald-800">{tr('To‘langan')} · {formatSom(o.paid)}</p>}
                       </div>
@@ -287,6 +321,7 @@ export function Account({onShop}: {onShop: () => void}) {
               )}
             </fieldset>
           )}
+          {!user&&<button className="mx-auto mt-5 flex items-center gap-2 py-2 text-sm font-semibold" onClick={onBonus}><Gift size={17}/>{t("Bonuslar va o‘yin","Бонусы и игра")}</button>}
           <p role="status" className="mt-3 text-sm empty:hidden">
             {message}
           </p>

@@ -408,3 +408,22 @@ header.sticky a:hover,.sf-tabs button[aria-current],.sf-tabs button:hover { colo
  .sf-order summary>div:nth-child(2){text-align:right}
  .sf-report input:not([type=date]),.sf-report select{font-size:16px}
 }
+
+.sf-profile .sf-points {background:#491325;color:white}
+.sf-profile .sf-points img {mask-image:linear-gradient(90deg,transparent,#000 90%)}
+.sf-profile button {cursor:pointer;transition:transform .18s,background-color .18s}
+.sf-profile button:active {transform:scale(.975)}
+.sf-wish {display:grid;grid-template-columns:clamp(62px,17vw,92px) minmax(0,1fr);align-items:center;gap:12px 15px;margin-top:18px;font-size:14px}
+.sf-wish img {width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;background:#f7eaef}
+.sf-wish label {color:#77545e;font-size:13px}
+.sf-wish select {display:block;cursor:pointer;font-size:16px;font-weight:650;width:100%;height:44px;text-overflow:ellipsis;background:transparent;border-bottom:1px solid #ebd6dd;margin-bottom:4px}
+.sf-wish progress {display:block;width:100%;height:8px;margin:4px 0 8px;border-radius:9px;overflow:hidden;border:none;accent-color:#91284f;background:#f6e8ed}
+.sf-wish progress::-webkit-progress-bar {background:#f6e8ed}
+.sf-wish progress::-webkit-progress-value {background:linear-gradient(90deg,#ce648a,#90254b);border-radius:8px}
+.sf-wish button {background:#782344;color:white;display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;font-weight:600;border-radius:15px}
+.sf-shortcuts {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 9px}
+.sf-shortcuts button {display:grid;align-content:start;justify-items:start;gap:5px;text-align:left;padding:14px;border-radius:17px;background:#fcf0f4;color:#772445;font-weight:650;font-size:14px}
+.sf-shortcuts button+button {background:#eef5ee;color:#28513e}
+.sf-shortcuts small {font-weight:500;font-size:12px}
+@media(hover:hover){.sf-profile button:hover{transform:translateY(-2px);filter:brightness(.96)}}
+@media(prefers-reduced-motion:reduce){.sf-profile button:is(:hover,:active){transform:none;transition:none}}
