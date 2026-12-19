@@ -1,6 +1,6 @@
-export const limit = 25;
+export const limit = 25_000;
 export function flightPoints(score:number) {
-  return Math.min(limit, Math.floor(score / 4));
+  return Math.min(limit, Math.floor(score / 4) * 1_000);
 }
 export const period = 15 * 86400000;
 export type Rewards = {game:number; instagram?:boolean; telegram?:boolean;

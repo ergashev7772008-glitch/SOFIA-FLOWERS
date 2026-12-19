@@ -7,7 +7,7 @@ import {flight} from '../flight';
 
 type Social = 'instagram'|'telegram';
 type Run = {id:string;seed:number};
-type Status = {discountCount:number;periodPoints:number;resetAt:number;code:string;bot?:string;ig:boolean;game:number;instagram?:boolean;telegram?:boolean;run?:Run;added:number};
+type Status = {connected:Social[];pending:Social[];discountCount:number;periodPoints:number;resetAt:number;code:string;bot?:string;ig:boolean;game:number;instagram?:boolean;telegram?:boolean;run?:Run;added:number};
 const number = (n:number)=>n.toLocaleString('uz-UZ');
 const nextDate=(ms:number)=>new Date(ms).toLocaleString(document.documentElement.lang==='ru'?'ru-RU':'uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const primary = 'block w-full rounded-2xl bg-[#77354D] text-white py-3 font-semibold';
@@ -39,27 +39,32 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
   const [msg,say]=useState('');
   const [guest,setGuest]=useState(true);
   useEffect(()=>{
-    let live=true;
+    let live=true,loading=false;
     async function refresh(){
-      if(document.hidden || document.querySelector('.sfWelcome canvas'))return;
+      if(loading||document.hidden || document.querySelector('.sfWelcome canvas'))return;
+      loading=true;
       try{
         const headers=await customerHeaders();
         if(!live)return;
         setGuest(!headers.Authorization);
-        if(!headers.Authorization){set(null);update(null);return}
-        const state=await request('status');
+        if(!headers.Authorization){
+          set(null);update(null);
+          return;
+        }
+        const state=await request('status',{link:panel});
         if(live)set(state);
         const res=await fetch('/api/account',{headers,cache:'no-store'});
         if(!res.ok)throw Error();
         const account=await res.json();
         if(live)update(account);
-      }catch{if(live)say(tr("Kabinetni qayta oching."))}
+      }catch{if(live){update(null);set(null);say(tr("Kabinetni qayta oching."))}}finally{loading=false}
     }
     void refresh();
-    const timer=setInterval(refresh,30000);
+    const timer=setInterval(refresh,panel==='telegram'||panel==='instagram'?15000:30000);
+    document.addEventListener('visibilitychange',refresh);
     window.addEventListener('focus',refresh);
-    return ()=>{live=false;clearInterval(timer);window.removeEventListener('focus',refresh)};
-  },[]);
+    return ()=>{live=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh);window.removeEventListener('focus',refresh)};
+  },[panel]);
   useEffect(()=>{
     if (!status?.resetAt) return;
     const timeout=setTimeout(()=>{void request('status').then(set).catch(()=>{});},Math.max(1000,status.resetAt-Date.now()+500));
@@ -73,7 +78,7 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
       if(action!=='start')void customerHeaders().then(headers=>fetch('/api/account',{headers,cache:'no-store'})).then(res=>res.ok?res.json():null).then(data=>{if(data)update(data)}).catch(()=>{});
       if(action==='start') {changePanel('');summary(null);play(result.run!);window.scrollTo(0,0);}
       else {
-        say(result.added?'+'+number(result.added)+tr(" ball kartochkangizga qo‘shildi!"):action==='finish' && result.resetAt?tr("Rekord uchun parvoz. Bu davr bonusi allaqachon olingan."):action==='finish'?tr("1 ball uchun kamida 4 ta to‘siqdan o‘ting."):tr("Yana urinib ko‘ring."));
+        say(result.added?'+'+number(result.added)+tr(" ball kartochkangizga qo‘shildi!"):action==='finish' && result.resetAt?tr("Rekord uchun parvoz. Bu davr bonusi allaqachon olingan."):action==='finish'?tr("1 000 ball uchun kamida 4 ta to‘siqdan o‘ting."):tr("Yana urinib ko‘ring."));
         window.dispatchEvent(new Event('refresh-points'));
       }
     } catch (e) {
@@ -177,7 +182,7 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
             <path d="M84 4L87 12L95 15L87 18L84 26L81 18L73 15L81 12Z" fill="#d89032"/>
           </svg>
           <h2>{t('Gulzor parvozi','Полёт над цветами')}</h2>
-          <p>{status?.resetAt?t('Rekord uchun o‘ynang','Играйте на рекорд'):t('Har 4 ta to‘siq uchun 1 ball. Jami 25 ballgacha.','1 балл за каждые 4 препятствия. До 25 баллов.')}</p>
+          <p>{status?.resetAt?t('Rekord uchun o‘ynang','Играйте на рекорд'):t('Har 4 ta to‘siq uchun 1 000 ball. Jami 25 000 ballgacha.','1 000 баллов за каждые 4 препятствия. До 25 000 баллов.')}</p>
           <button className="wine" disabled={busy||(!guest&&!status)} onClick={guest?login:()=>{changePanel('');void submit('start')}}><Play size={16} fill="currentColor"/>{guest?t('Kirib o‘ynash','Войти и играть'):tr('O‘ynash')}</button>
           {!!status?.resetAt&&<div className="mt-2">{tr('Keyingi bonus · ')}{nextDate(status.resetAt)}</div>}
           <details><summary>{t('Qanday o‘ynaladi?','Как играть?')}</summary><div>{t('Ekranga bosib qushni uchiring. Har 15 kunda kamida 4 ta to‘siqdan o‘tgan birinchi parvozingizga ball beriladi.','Касайтесь экрана, чтобы птица взлетала. Раз в 15 дней баллы начисляются за первый полёт с 4 и более препятствиями.')}</div></details>
@@ -188,10 +193,12 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
           const isSocial=k==='instagram'||k==='telegram';
           const confirmed=isSocial&&status?.[k];
           const active=k==='telegram'?status?.bot:status?.ig;
+          const pending=isSocial&&status?.pending.includes(k);
+          const connected=isSocial&&status?.connected.includes(k);
           const Icon={instagram:Instagram,telegram:Send,invite:Users,order:Flower2}[k];
           const title={instagram:'Instagram',telegram:'Telegram',invite:t('Do‘st taklif qilish','Пригласить друга'),order:t('Gul xarid qilish','Купить цветы')}[k];
           const tint={instagram:'linear-gradient(45deg,#e67836,#ca2264,#8334bd)',telegram:'#137bb0',invite:'#89416c',order:'#317962'}[k];
-          const reward=k==='order'?t('Xarid qiymatining 10 foizi ball bo‘ladi','10% от покупки баллами'):k==='invite'?t('+5 000 ball','+5 000 балл.'):confirmed?tr('✓ Tasdiqlangan'):status&&!active?t('Tekshiruv ulanmagan','Проверка недоступна'):t('Obuna uchun +20 000 ball','За подписку +20 000 балл.');
+          const reward=k==='order'?t('Xarid qiymatining 10 foizi ball bo‘ladi','10% от покупки баллами'):k==='invite'?t('+5 000 ball','+5 000 балл.'):confirmed?tr('✓ Tasdiqlangan'):pending?t('Tekshirilmoqda · 0 ball','Проверка · 0 баллов'):!active?t('Obuna bo‘lish ↗','Подписаться ↗'):t('Obuna uchun +20 000 ball','За подписку +20 000 балл.');
           return <div key={k} className="club-row">
             <button className="club-toggle" aria-expanded={panel===k} aria-controls={'task-'+k} onClick={()=>{changePanel(panel===k?'':k);say('');copied('')}}>
               <span className="club-icon" style={{background:tint}}><Icon size={22}/></span>
@@ -205,13 +212,14 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
               <p>{t('Hisobingizdan buyurtma bering. Masalan, 200 000 so‘mlik gullar yetkazilgach, 20 000 ball olasiz. Yetkazish haqi hisobga kirmaydi.','Закажите из своего профиля. За цветы на 200 000 сум после доставки вы получите 20 000 баллов. Стоимость доставки не учитывается.')}</p>
               <button className="wine" onClick={guest?login:shop}>{guest?t('Hisobga kirish','Войти'):tr('Gullarni tanlash')} <ArrowRight size={17}/></button>
             </>:<>
-              <p>{confirmed?tr('Obunadan chiqsangiz, tegishli ball va ishlatilmagan chegirma bekor bo‘ladi.'):guest?t('Avval kiring. Obuna tasdiqlansa, bir marta 20 000 ball olasiz.','Войдите. За подтверждённую подписку вы получите 20 000 баллов один раз.'):active?t('1. Obuna bo‘ling va shu yerga qayting.','1. Подпишитесь и вернитесь сюда.'):tr('Avtomatik tekshiruv hali ulanmagan.')}</p>
-              {guest?<button className="wine" onClick={login}>{t('Hisobga kirish','Войти')}</button>:<a className="outline" target="_blank" rel="noopener noreferrer" href={links[k]}>{title} ↗</a>}
-              {status&&active&&!confirmed&&<>
-                <p>{t('2. Kodni nusxalang va yuboring.','2. Скопируйте и отправьте код.')}</p>
-                <button className="outline select-all" onClick={async()=>{try{await navigator.clipboard.writeText(status.code);copied(t('Kod nusxalandi','Код скопирован'))}catch{copied(status.code)}}}><Copy size={16}/>{status.code}</button>
-                <a className="outline" target="_blank" rel="noopener noreferrer" href={k==='telegram'?'https://t.me/'+status.bot:links.instagram}>{k==='telegram'?t('Botga yuborish','Отправить боту'):'Instagram Direct'} ↗</a>
-                <button className="wine" disabled={busy} onClick={()=>submit(k,{code:status.code})}>3. {tr('Obunani tekshirish')}</button>
+              <p>{!active?t('Yangi buketlarimizni kuzatib boring.','Следите за нашими новыми букетами.'):pending?t('Hozir tasdiqlab bo‘lmadi. Obuna ballari vaqtincha hisoblanmaydi.','Проверка временно недоступна. Баллы за подписку не учитываются.'):confirmed?t('Obuna tasdiqlandi. Obunadan chiqsangiz, qolgan obuna ballari olib tashlanadi.','Подписка подтверждена. При отписке остаток баллов за неё сгорит.'):guest?t('Kiring va obunangizni tasdiqlang.','Войдите и подтвердите подписку.'):connected?t('Obuna faol emas. Qayta obuna bo‘lsangiz, faqat avvalgi qoldiq qaytadi.','Подписка неактивна. При повторной подписке вернётся только остаток.'):t('1. Obuna bo‘ling va shu yerga qayting.','1. Подпишитесь и вернитесь сюда.')}</p>
+              {guest&&<button className="wine" onClick={login}>{t('Hisobga kirish','Войти')}</button>}
+              {<a className="outline" target="_blank" rel="noopener noreferrer" href={links[k]}>{title} ↗</a>}
+              {status&&active&&!confirmed&&!connected&&<>
+                {k==='instagram'&&<><p>{t('2. Kodni nusxalang va yuboring.','2. Скопируйте и отправьте код.')}</p>
+                <button className="outline select-all" onClick={async()=>{try{await navigator.clipboard.writeText(status.code);copied(t('Kod nusxalandi','Код скопирован'))}catch{copied(status.code)}}}><Copy size={16}/>{status.code}</button></>}
+                <a className="outline" target="_blank" rel="noopener noreferrer" href={k==='telegram'?'https://t.me/'+status.bot+'?start='+status.code:links.instagram}>{k==='telegram'?t('2. Botda Start bosing','2. Нажмите Start в боте'):'Instagram Direct'} ↗</a>
+                <p>{t('Shu sahifaga qayting. Obuna avtomatik tekshiriladi.','Вернитесь сюда. Проверка подписки пройдёт автоматически.')}</p>
               </>}
             </>}
             <div role="status" className="break-all select-all">{copy}</div>
@@ -291,7 +299,7 @@ function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:
       ctx.fillStyle='white';ctx.font='bold 12px sans-serif';
       ctx.fillText(level+tr('-bosqich'),56,26);
       ctx.fillText(score+tr(' ta'),152,26);
-      ctx.fillStyle='#ffdf90';ctx.fillText(remaining?'+'+number(flightPoints(score))+tr(' ball'):tr("Rekord"),254,26);
+      ctx.fillStyle='#ffdf90';ctx.fillText(remaining?'+'+number(flightPoints(score))+tr(' ball'):tr("Rekord"),254,26,100);
       if(!frame){
         ctx.fillStyle='#183f43ee';ctx.beginPath();ctx.roundRect(51,240,218,44,22);ctx.fill();
         ctx.fillStyle='white';ctx.font='bold 16px sans-serif';ctx.fillText(tr("Uchish uchun bosing"),160,262);

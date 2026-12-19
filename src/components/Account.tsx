@@ -50,6 +50,7 @@ export function Account({onShop}: {onShop: () => void}) {
     setSummary(null);
     if (!user) return;
     async function refresh() {
+      if(document.hidden)return;
       try {
         const response = await fetch('/api/account', {headers: await customerHeaders(), cache: 'no-store'});
         if (!response.ok) throw new Error(tr("Kabinet yuklanmadi. Qayta urinib ko‘ring."));
@@ -59,17 +60,18 @@ export function Account({onShop}: {onShop: () => void}) {
           setMessage('');
         }
       } catch (e) {
-        if (mounted) setMessage((e as Error).message);
+        if (mounted) {setSummary(null);setMessage((e as Error).message);}
       }
     }
     void refresh();
     window.addEventListener('refresh-points',refresh);
     window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
     const timer = setInterval(refresh, 15000);
     return () => {
       mounted = false;
       window.removeEventListener('refresh-points',refresh);window.removeEventListener('focus',refresh);
-      clearInterval(timer);
+      document.removeEventListener('visibilitychange',refresh);clearInterval(timer);
     };
   }, [user]);
   const name = user?.user_metadata?.full_name;

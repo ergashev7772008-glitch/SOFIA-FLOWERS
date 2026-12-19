@@ -1,3 +1,4 @@
+import {telegramMember,verifySubscriptions,type Network} from './src/server/subscriptions.ts';
 import {inviteCode,referralPoints} from './src/server/referrals.ts';
 import {storyRoutes} from './src/server/stories.ts';
 import {readRewards,award,available,earnedPoints,wallet,allocate,type Rewards} from './src/rewards.ts';
@@ -269,8 +270,9 @@ async function sendTelegramPhoto(
 
 async function handleTelegramUpdate(update: Record<string, unknown>): Promise<void> {
   const incoming = update.message as {chat?:{type:string;id:number};text?:string};
-  if (incoming?.chat?.type==='private' && /^SF[0-9a-f]{16}$/.test(incoming.text?.trim()||'')) {
-    await setSetting('telegram-'+incoming.text!.trim(),String(incoming.chat.id));
+  const proof=incoming?.text?.trim().match(/^(?:\/start )?(SF[0-9a-f]{16})$/);
+  if(incoming?.chat?.type==='private' && proof){
+    await setSetting('telegram-'+proof[1],String(incoming.chat.id));
     return;
   }
   const orders = await getOrdersFromDb();
@@ -549,7 +551,7 @@ export async function createAppServer() {
   storyRoutes(app);
   app.post('/api/admin/login', requireAdmin, (_req, res) => res.json({ok: true}));
   app.get('/api/admin/recipient', requireAdmin, route(async (_req, res) => {
-    res.json({recipient: await getSetting('notify_recipient') || TELEGRAM_ADMIN_CHAT_ID, botConfigured: Boolean(TELEGRAM_BOT_TOKEN)});
+    res.set('Cache-Control','private, no-store').json({subscriptions:{instagram:ig,telegram:!!bot},recipient: await getSetting('notify_recipient') || TELEGRAM_ADMIN_CHAT_ID, botConfigured: Boolean(TELEGRAM_BOT_TOKEN)});
   }));
   app.put('/api/admin/recipient', requireAdmin, route(async (req, res) => {
     const value = req.body?.recipient;
@@ -709,17 +711,16 @@ export async function createAppServer() {
     if (network==='telegram' && bot) {
       const response=await fetch('https://api.telegram.org/bot'+TELEGRAM_BOT_TOKEN+'/getChatMember',{
         method:'POST',headers:{'Content-Type':'application/json'},
+        cache:'no-store',signal:AbortSignal.timeout(5000),
         body:JSON.stringify({chat_id:'@sofia_flowerss',user_id:Number(sender)})});
       if (!response.ok) throw Error();
-      const member=(await response.json()).result;
-      if (member?.status==='restricted') return member.is_member===true;
-      if (['left','kicked'].includes(member?.status)) return false;
-      if (!['member','administrator','creator'].includes(member?.status)) throw Error();
-      return true;
+      const data=await response.json();
+      if(data.ok!==true)throw Error('Telegram unavailable');
+      return telegramMember(data.result,sender);
     }
     if(network==='instagram' && ig) {
       const response=await fetch('https://graph.instagram.com/'+(process.env.IG_API_VERSION||'v23.0')+'/'+sender+'?fields=is_user_follow_business',{
-        headers:{Authorization:'Bearer '+process.env.IG_ACCESS_TOKEN},cache:'no-store'});
+        headers:{Authorization:'Bearer '+process.env.IG_ACCESS_TOKEN},cache:'no-store',signal:AbortSignal.timeout(5000)});
       if (!response.ok) throw Error();
       const state=(await response.json()).is_user_follow_business;
       if (typeof state!=='boolean') throw Error();
@@ -727,32 +728,27 @@ export async function createAppServer() {
     }
     throw Error('Verification unavailable');
   }
-  // Persist only confirmed departures. Never redeem an unverified coupon.
-  async function checkedRewards(key:string, strict=false) {
+  async function checkedRewards(key:string,link?:Network) {
+    const id=key.slice('promo-'.length);
     for(let attempt=0;attempt<3;attempt++){
       const previous=await getSetting(key);
       const r=readRewards(previous);
-      let changed=false;
-      await Promise.all((['instagram','telegram'] as const).map(async network=>{
-        if (!r[network]) return;
-        const sender=r.linked?.[network];
-        if (!sender) {
-          r[network]=false;
-          changed=true;
-          return;
-        }
-        try {
-          if (!await follows(network,sender)) {
-            r[network]=false;
-            changed=true;
+      let linked=false;
+      if(link&&!r.linked?.[link]&&(link==='telegram'?bot:ig)){
+        const slot=Math.floor(Date.now()/600000);
+        const sender=await getSetting(link+'-'+challenge(id,slot))||await getSetting(link+'-'+challenge(id,slot-1));
+        if(sender&&/^\d+$/.test(sender)&&await follows(link,sender)){
+          const k='owner-'+link+'-'+sender;
+          if(await getSetting(k)===id || await storage.saveRewards(k,null,id)){
+            r.linked={...r.linked,[link]:sender};
+            linked=true;
           }
-        } catch (error) {
-          if (strict && !r.spent?.includes(network)) throw error;
         }
-      }));
-      if (!changed) return {previous,r};
+      }
+      const {changed,pending}=await verifySubscriptions(r,id,async k=>getSetting(k),follows);
+      if(!changed&&!linked)return {previous,r,pending};
       const next=JSON.stringify(r);
-      if (await storage.saveRewards(key,previous,next)) return {previous:next,r};
+      if(await storage.saveRewards(key,previous,next))return {previous:next,r,pending};
     }
     throw Error('Bonus o‘zgardi');
   }
@@ -765,10 +761,8 @@ export async function createAppServer() {
     if (!id) return;
     const key = 'promo-' + id;
     const {action, run, frames, taps} = req.body || {};
-    const {previous,r} = action==='status' ? await checkedRewards(key) : await (async()=>{
-      const previous=await getSetting(key);
-      return {previous,r:readRewards(previous)};
-    })();
+    const link=action==='status'&&(req.body.link==='instagram'||req.body.link==='telegram')?req.body.link:undefined;
+    const {previous,r,pending}=await checkedRewards(key,link);
     const slot=Math.floor(Date.now()/600000);
     const before = balance(r);
     if (action === 'instagram' || action === 'telegram') {
@@ -776,6 +770,7 @@ export async function createAppServer() {
       if (![challenge(id,slot),challenge(id,slot-1)].includes(code)) {res.sendStatus(410);return;}
       const sender=await getSetting(action+'-'+code);
       if (!sender || !await follows(action,sender)) {res.sendStatus(422);return;}
+      if(r.linked?.[action as Network]&&r.linked[action as Network]!==sender){res.sendStatus(409);return;}
       const ownerKey='owner-'+action+'-'+sender;
       if (await getSetting(ownerKey)!==id && !await storage.saveRewards(ownerKey,null,id)) {
         res.sendStatus(409);return;
@@ -793,7 +788,7 @@ export async function createAppServer() {
     if (action !== 'status' && !await storage.saveRewards(key,previous,JSON.stringify(r))) {
       res.sendStatus(409); return;
     }
-    res.json({...r,debits:undefined,linked:undefined,discountCount:available(r).length,bot:bot||null,ig,code:challenge(id,slot),added:balance(r)-before});
+    res.json({...r,connected:Object.keys(r.linked||{}),pending,debits:undefined,linked:undefined,discountCount:available(r).length,bot:bot||null,ig,code:challenge(id,slot),added:balance(r)-before});
   }));
   app.get('/api/account', route(async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
@@ -858,7 +853,7 @@ export async function createAppServer() {
       res.status(409).json({error:'Bonus o‘zgardi. Savatni qayta tekshiring.'});return;
     }
     const key='promo-'+accountId;
-    const {previous,r:rewards}=discount&&accountId?await checkedRewards(key,true):{previous:null,r:readRewards(null)};
+    const {previous,r:rewards}=discount&&accountId?await checkedRewards(key):{previous:null,r:readRewards(null)};
     const total = subtotal - discount + deliveryPrice;
 
     const orderNumber = await getNextOrderNumber();
@@ -1023,7 +1018,7 @@ export async function createAppServer() {
   }));
 
   app.post('/api/telegram/webhook', route(async (req, res) => {
-    if (process.env.VERCEL && (!process.env.TELEGRAM_WEBHOOK_SECRET ||
+    if ((!process.env.TELEGRAM_WEBHOOK_SECRET ||
         req.get('X-Telegram-Bot-Api-Secret-Token') !== process.env.TELEGRAM_WEBHOOK_SECRET))
       return res.sendStatus(403);
     if (req.body && typeof req.body === 'object') {
