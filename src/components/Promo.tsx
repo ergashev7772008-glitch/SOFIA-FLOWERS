@@ -7,7 +7,7 @@ import {flight} from '../flight';
 
 type Social = 'instagram'|'telegram';
 type Run = {id:string;seed:number};
-type Status = {discountCount:number;periodPoints:number;resetAt:number;code:string;bot?:string;ig:boolean;game:number;instagram?:boolean;telegram?:boolean;run?:Run;added:number};
+type Status = {connected:Social[];pending:Social[];discountCount:number;periodPoints:number;resetAt:number;code:string;bot?:string;ig:boolean;game:number;instagram?:boolean;telegram?:boolean;run?:Run;added:number};
 const number = (n:number)=>n.toLocaleString('uz-UZ');
 const nextDate=(ms:number)=>new Date(ms).toLocaleString(document.documentElement.lang==='ru'?'ru-RU':'uz-UZ',{timeZone:'Asia/Tashkent',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const primary = 'block w-full rounded-2xl bg-[#77354D] text-white py-3 font-semibold';
@@ -37,29 +37,37 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
   const [run,play]=useState<Run|null>(null);
   const [busy,wait]=useState(false);
   const [msg,say]=useState('');
+  const [config,configure]=useState<Partial<Record<Social,boolean>>>({});
   const [guest,setGuest]=useState(true);
   useEffect(()=>{
-    let live=true;
+    let live=true,loading=false;
     async function refresh(){
-      if(document.hidden || document.querySelector('.sfWelcome canvas'))return;
+      if(loading||document.hidden || document.querySelector('.sfWelcome canvas'))return;
+      loading=true;
       try{
         const headers=await customerHeaders();
         if(!live)return;
         setGuest(!headers.Authorization);
-        if(!headers.Authorization){set(null);update(null);return}
-        const state=await request('status');
+        if(!headers.Authorization){
+          set(null);update(null);
+          const cfg=await fetch('/api/rewards/config',{cache:'no-store'});
+          if(cfg.ok){const data=await cfg.json();if(live)configure(data)}
+          return;
+        }
+        const state=await request('status',{link:panel});
         if(live)set(state);
         const res=await fetch('/api/account',{headers,cache:'no-store'});
         if(!res.ok)throw Error();
         const account=await res.json();
         if(live)update(account);
-      }catch{if(live)say(tr("Kabinetni qayta oching."))}
+      }catch{if(live){update(null);set(null);say(tr("Kabinetni qayta oching."))}}finally{loading=false}
     }
     void refresh();
-    const timer=setInterval(refresh,30000);
+    const timer=setInterval(refresh,panel==='telegram'||panel==='instagram'?15000:30000);
+    document.addEventListener('visibilitychange',refresh);
     window.addEventListener('focus',refresh);
-    return ()=>{live=false;clearInterval(timer);window.removeEventListener('focus',refresh)};
-  },[]);
+    return ()=>{live=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh);window.removeEventListener('focus',refresh)};
+  },[panel]);
   useEffect(()=>{
     if (!status?.resetAt) return;
     const timeout=setTimeout(()=>{void request('status').then(set).catch(()=>{});},Math.max(1000,status.resetAt-Date.now()+500));
@@ -187,11 +195,13 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
         {(['instagram','telegram','invite','order'] as const).map(k=>{
           const isSocial=k==='instagram'||k==='telegram';
           const confirmed=isSocial&&status?.[k];
-          const active=k==='telegram'?status?.bot:status?.ig;
+          const active=guest&&isSocial?config[k]:k==='telegram'?status?.bot:status?.ig;
+          const pending=isSocial&&status?.pending.includes(k);
+          const connected=isSocial&&status?.connected.includes(k);
           const Icon={instagram:Instagram,telegram:Send,invite:Users,order:Flower2}[k];
           const title={instagram:'Instagram',telegram:'Telegram',invite:t('Do‘st taklif qilish','Пригласить друга'),order:t('Gul xarid qilish','Купить цветы')}[k];
           const tint={instagram:'linear-gradient(45deg,#e67836,#ca2264,#8334bd)',telegram:'#137bb0',invite:'#89416c',order:'#317962'}[k];
-          const reward=k==='order'?t('Xarid qiymatining 10 foizi ball bo‘ladi','10% от покупки баллами'):k==='invite'?t('+5 000 ball','+5 000 балл.'):confirmed?tr('✓ Tasdiqlangan'):status&&!active?t('Tekshiruv ulanmagan','Проверка недоступна'):t('Obuna uchun +20 000 ball','За подписку +20 000 балл.');
+          const reward=k==='order'?t('Xarid qiymatining 10 foizi ball bo‘ladi','10% от покупки баллами'):k==='invite'?t('+5 000 ball','+5 000 балл.'):confirmed?tr('✓ Tasdiqlangan'):pending?t('Tekshirilmoqda · 0 ball','Проверка · 0 баллов'):!active?t('Tekshiruv ulanmagan','Проверка недоступна'):t('Obuna uchun +20 000 ball','За подписку +20 000 балл.');
           return <div key={k} className="club-row">
             <button className="club-toggle" aria-expanded={panel===k} aria-controls={'task-'+k} onClick={()=>{changePanel(panel===k?'':k);say('');copied('')}}>
               <span className="club-icon" style={{background:tint}}><Icon size={22}/></span>
@@ -205,13 +215,13 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
               <p>{t('Hisobingizdan buyurtma bering. Masalan, 200 000 so‘mlik gullar yetkazilgach, 20 000 ball olasiz. Yetkazish haqi hisobga kirmaydi.','Закажите из своего профиля. За цветы на 200 000 сум после доставки вы получите 20 000 баллов. Стоимость доставки не учитывается.')}</p>
               <button className="wine" onClick={guest?login:shop}>{guest?t('Hisobga kirish','Войти'):tr('Gullarni tanlash')} <ArrowRight size={17}/></button>
             </>:<>
-              <p>{confirmed?tr('Obunadan chiqsangiz, tegishli ball va ishlatilmagan chegirma bekor bo‘ladi.'):guest?t('Avval kiring. Obuna tasdiqlansa, bir marta 20 000 ball olasiz.','Войдите. За подтверждённую подписку вы получите 20 000 баллов один раз.'):active?t('1. Obuna bo‘ling va shu yerga qayting.','1. Подпишитесь и вернитесь сюда.'):tr('Avtomatik tekshiruv hali ulanmagan.')}</p>
-              {guest?<button className="wine" onClick={login}>{t('Hisobga kirish','Войти')}</button>:<a className="outline" target="_blank" rel="noopener noreferrer" href={links[k]}>{title} ↗</a>}
-              {status&&active&&!confirmed&&<>
-                <p>{t('2. Kodni nusxalang va yuboring.','2. Скопируйте и отправьте код.')}</p>
-                <button className="outline select-all" onClick={async()=>{try{await navigator.clipboard.writeText(status.code);copied(t('Kod nusxalandi','Код скопирован'))}catch{copied(status.code)}}}><Copy size={16}/>{status.code}</button>
-                <a className="outline" target="_blank" rel="noopener noreferrer" href={k==='telegram'?'https://t.me/'+status.bot:links.instagram}>{k==='telegram'?t('Botga yuborish','Отправить боту'):'Instagram Direct'} ↗</a>
-                <button className="wine" disabled={busy} onClick={()=>submit(k,{code:status.code})}>3. {tr('Obunani tekshirish')}</button>
+              <p>{!active?tr('Avtomatik tekshiruv hali ulanmagan.'):pending?t('Hozir tasdiqlab bo‘lmadi. Obuna ballari vaqtincha hisoblanmaydi.','Проверка временно недоступна. Баллы за подписку не учитываются.'):confirmed?t('Obuna tasdiqlandi. Obunadan chiqsangiz, qolgan obuna ballari olib tashlanadi.','Подписка подтверждена. При отписке остаток баллов за неё сгорит.'):guest?t('Kiring va obunangizni tasdiqlang.','Войдите и подтвердите подписку.'):connected?t('Obuna faol emas. Qayta obuna bo‘lsangiz, faqat avvalgi qoldiq qaytadi.','Подписка неактивна. При повторной подписке вернётся только остаток.'):t('1. Obuna bo‘ling va shu yerga qayting.','1. Подпишитесь и вернитесь сюда.')}</p>
+              {guest&&active?<button className="wine" onClick={login}>{t('Hisobga kirish','Войти')}</button>:<a className="outline" target="_blank" rel="noopener noreferrer" href={links[k]}>{title} ↗</a>}
+              {status&&active&&!confirmed&&!connected&&<>
+                {k==='instagram'&&<><p>{t('2. Kodni nusxalang va yuboring.','2. Скопируйте и отправьте код.')}</p>
+                <button className="outline select-all" onClick={async()=>{try{await navigator.clipboard.writeText(status.code);copied(t('Kod nusxalandi','Код скопирован'))}catch{copied(status.code)}}}><Copy size={16}/>{status.code}</button></>}
+                <a className="outline" target="_blank" rel="noopener noreferrer" href={k==='telegram'?'https://t.me/'+status.bot+'?start='+status.code:links.instagram}>{k==='telegram'?t('2. Botda Start bosing','2. Нажмите Start в боте'):'Instagram Direct'} ↗</a>
+                <p>{t('Shu sahifaga qayting. Obuna avtomatik tekshiriladi.','Вернитесь сюда. Проверка подписки пройдёт автоматически.')}</p>
               </>}
             </>}
             <div role="status" className="break-all select-all">{copy}</div>

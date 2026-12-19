@@ -83,6 +83,7 @@ export function CartCheckoutView({
   useEffect(()=>{
     let active=true;
     async function refresh(){
+      if(document.hidden)return;
       try {
         const headers=await customerHeaders();
         if(!headers.Authorization){if(active){setFunds(null);setApply(false)}return}
@@ -95,7 +96,9 @@ export function CartCheckoutView({
     void refresh();
     window.addEventListener('refresh-points',refresh);
     window.addEventListener('focus',refresh);
-    return ()=>{active=false;window.removeEventListener('refresh-points',refresh);window.removeEventListener('focus',refresh)};
+    const timer=setInterval(refresh,30000);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('refresh-points',refresh);window.removeEventListener('focus',refresh)};
   },[]);
   const pointsToUse=apply?Math.min(funds??0,subtotal):0;
   const total=subtotal+deliveryCost-pointsToUse;
