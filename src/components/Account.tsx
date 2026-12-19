@@ -10,7 +10,7 @@ interface Summary {
   gamePoints:number;
   nextBonus:number;
   points: number;
-  orders: {orderNumber: string; status: string; total: number; points: number}[];
+  orders: {paid:number;pickup:boolean;slot:string;orderNumber: string; status: string; total: number; points: number}[];
 }
 const pointsText = (value: number) => value.toLocaleString('uz-UZ');
 const press =
@@ -183,7 +183,9 @@ export function Account({onShop}: {onShop: () => void}) {
                       <ShoppingBag className="hidden text-[#77354D] sm:block" size={19} />
                       <div className="min-w-0">
                         <strong className="break-all">{o.orderNumber}</strong>
-                        <p className="mt-1 text-xs text-taupe">{tr(o.status)}</p>
+                        <p className="mt-1 text-xs text-taupe">{o.pickup&&o.status==='Yetkazib berildi'?tr('Topshirildi'):tr(o.status)}</p>
+                        <p className="mt-1 text-xs">{tr(o.pickup?'Do‘kondan olib ketish':'Yetkazib berish')} · {tr(o.slot)}</p>
+                        {o.paid>0&&<p className="mt-1 text-xs text-emerald-800">{tr('To‘langan')} · {formatSom(o.paid)}</p>}
                       </div>
                     </div>
                     <div className="ml-auto text-right">

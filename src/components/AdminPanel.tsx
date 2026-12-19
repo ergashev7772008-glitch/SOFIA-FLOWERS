@@ -1,16 +1,15 @@
+import {Commerce} from './Commerce';
+import type {Entry} from '../finance';
+import {LayoutDashboard,ClipboardList,Wallet,Images,Package,Settings} from 'lucide-react';
 import {tr} from '../locale';
 import {Stories} from './Stories';
 import {ImageFile} from './ImageFile';
 import {ProductEditor} from './ProductEditor';
 import {
-  Bell,
   CheckCircle2,
   Lock,
-  Percent,
   Plus,
-  ShieldCheck,
   Trash2,
-  Truck,
   XCircle,
 } from 'lucide-react';
 import {useEffect, useState} from 'react';
@@ -23,6 +22,9 @@ import {
 } from '../data/catalog';
 
 interface AdminPanelProps {
+  entries:Entry[];
+  sync:string;
+  onEntries:(v:Entry[])=>void;
   products: BouquetProduct[];
   auth: string;
   onUnlock: (auth: string) => void;
@@ -34,7 +36,7 @@ interface AdminPanelProps {
   onBackToShop: () => void;
 }
 
-type AdminSection = 'orders' | 'add-product' | 'discounts' | 'notifications';
+type AdminSection = 'overview'|'cash'|'stories'|'orders' | 'add-product' | 'discounts' | 'notifications';
 
 const PRESET_IMAGES = [
   '/assets/aistudio/IMAGE_2026-12-06_15_10_19_86db761b.jpg',
@@ -47,22 +49,12 @@ const PRESET_IMAGES = [
   '/assets/aistudio/IMAGE_2026-12-06_15_35_13_2b82b1f1.jpg',
 ];
 
-const STATUS_BADGE: Record<OrderStatus, string> = {
-  'Qabul qilindi': 'bg-amber-100 text-amber-800 border-amber-200',
-  'Florist tayyorlamoqda': 'bg-blue-100 text-blue-800 border-blue-200',
-  "Kuryer yo'lda": 'bg-purple-100 text-purple-800 border-purple-200',
-  'Bekor qilindi': 'bg-red-50 text-red-800 border-red-200',
-  'Yetkazib berildi': 'bg-emerald-100 text-emerald-800 border-emerald-200',
-};
-
-const NEXT_STATUS: Partial<Record<OrderStatus, {label: string; next: OrderStatus}>> = {
-  'Qabul qilindi': {label: 'Qabul qilish (Yig‘ishga o‘tkazish)', next: 'Florist tayyorlamoqda'},
-  'Florist tayyorlamoqda': {label: 'Kuryerga berish (Yo‘lda)', next: "Kuryer yo'lda"},
-  "Kuryer yo'lda": {label: 'Topshirildi deb belgilash', next: 'Yetkazib berildi'},
-};
-
+const tabs=[
+  ['overview','Umumiy',LayoutDashboard],['orders','Buyurtmalar',ClipboardList],['cash','Pul oqimi',Wallet],
+  ['discounts','Katalog',Package],['add-product','Gul qo‘shish',Plus],['stories','Storis',Images],['notifications','Sozlamalar',Settings],
+] as const;
 export function AdminPanel({
-  products, auth, onUnlock,
+  products, auth, onUnlock, entries, sync, onEntries,
   orders,
   onProductCreated,
   onProductUpdated,
@@ -72,7 +64,8 @@ export function AdminPanel({
 }: AdminPanelProps) {
   const [passcodeInput, setPasscodeInput] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
-  const [section, setSection] = useState<AdminSection>('orders');
+  const [catalogQuery,setCatalogQuery]=useState('');
+  const [section, setSection] = useState<AdminSection>('overview');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   // Add product form state
@@ -247,178 +240,29 @@ export function AdminPanel({
   }
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <section className="sf-admin">
+      <div className="sf-admin-card">
+        <div className="sf-head">
+          <div><h1>Do‘kon boshqaruvi</h1><small role="status">{sync==='error'?'Aloqa uzildi · qayta ulanmoqda':sync?'Yangilandi · '+sync+' · Toshkent':'Yuklanmoqda…'}</small></div>
+          <button onClick={onBackToShop}>Do‘konga qaytish</button>
+        </div>
+        <nav aria-label="Boshqaruv bo‘limlari">{tabs.map(([id,label,Icon])=>
+          <button key={id} aria-current={id===section?'page':undefined} onClick={()=>{setSection(id);setStatusMessage(null)}}>
+            <Icon size={17}/>{label}{id==='orders'&&orders.some(o=>o.status==='Qabul qilindi')&&<b>{orders.filter(o=>o.status==='Qabul qilindi').length}</b>}
+          </button>)}</nav>
+        {statusMessage&&<p role="status" className="sf-help">{statusMessage}</p>}
+        {section==='stories'&&<Stories auth={auth}/>}
+        {section==='notifications'&&<>
       {subscriptions&&(!subscriptions.instagram||!subscriptions.telegram)&&
         <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           <strong>{[!subscriptions.instagram&&'Instagram',!subscriptions.telegram&&'Telegram'].filter(Boolean).join(' · ')}</strong>
           <p>{tr('Avtomatik tekshiruv hali ulanmagan.')}</p>
         </div>}
-      <Stories auth={auth}/>
-      <div className="taste-surface rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EADFD3] pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DF1B62]/10 text-[#DF1B62]">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="font-display text-xl font-semibold text-[#241C19] sm:text-2xl">
-                Admin Panel
-              </h1>
-              <p className="text-xs text-[#6E5E56]">
-                Zakazlarni qabul qilish, yangi mahsulot qo‘shish va skidka boshqaruvi
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onBackToShop}
-            className="taste-btn rounded-xl border border-[#EADFD3] bg-white px-4 py-2 text-sm font-medium text-[#241C19] hover:bg-[#F4EDE4]"
-          >
-            Do‘konga qaytish
-          </button>
-        </div>
-
-        {statusMessage && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>{statusMessage}</span>
-          </div>
-        )}
-
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <button
-            type="button"
-            onClick={() => setSection('orders')}
-            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold sm:text-sm transition-colors ${
-              section === 'orders'
-                ? 'bg-[#DF1B62] text-white'
-                : 'border border-[#EADFD3] bg-white text-[#241C19] hover:bg-[#F4EDE4]'
-            }`}
-          >
-            <Truck className="h-4 w-4" />
-            <span>Zakazlar ({orders.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSection('add-product')}
-            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold sm:text-sm transition-colors ${
-              section === 'add-product'
-                ? 'bg-[#DF1B62] text-white'
-                : 'border border-[#EADFD3] bg-white text-[#241C19] hover:bg-[#F4EDE4]'
-            }`}
-          >
-            <Plus className="h-4 w-4" />
-            <span>Yangi mahsulot</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSection('discounts')}
-            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold sm:text-sm transition-colors ${
-              section === 'discounts'
-                ? 'bg-[#DF1B62] text-white'
-                : 'border border-[#EADFD3] bg-white text-[#241C19] hover:bg-[#F4EDE4]'
-            }`}
-          >
-            <Percent className="h-4 w-4" />
-            <span>Skidka ({products.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSection('notifications')}
-            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold sm:text-sm transition-colors ${
-              section === 'notifications'
-                ? 'bg-[#DF1B62] text-white'
-                : 'border border-[#EADFD3] bg-white text-[#241C19] hover:bg-[#F4EDE4]'
-            }`}
-          >
-            <Bell className="h-4 w-4" />
-            <span>Bildirishnoma</span>
-          </button>
-        </div>
-
-        {section === 'discounts' && <ProductEditor products={products} auth={auth} onSaved={onProductUpdated}/>}
-        {/* 1. ORDERS SECTION */}
-        {section === 'orders' && (
-          <div className="mt-6 space-y-4">
-            {orders.length === 0 ? (
-              <div className="rounded-2xl border border-[#EADFD3] bg-white/70 p-8 text-center">
-                <Truck className="mx-auto h-8 w-8 text-[#6E5E56]" />
-                <p className="mt-2 text-sm font-medium text-[#241C19]">
-                  Hozircha yangi zakazlar yo‘q
-                </p>
-              </div>
-            ) : (
-              orders.map((order) => {
-                const nextAction = NEXT_STATUS[order.status];
-                return (
-                  <div
-                    key={order.id}
-                    className="rounded-2xl border border-[#EADFD3] bg-white p-4 shadow-sm"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[#241C19]">
-                            {order.orderNumber}
-                          </span>
-                          <span
-                            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGE[order.status]}`}
-                          >
-                            {order.status}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-sm text-[#241C19]">
-                          {order.customerName} · {order.customerPhone}
-                        </p>
-                        <p className="text-xs text-[#6E5E56]">
-                          {order.district}, {order.address} · {order.deliverySlot}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-base font-bold text-[#DF1B62] tabular-nums">
-                          {formatSom(order.total)}
-                        </p>
-                        <p className="text-xs text-[#6E5E56]">{order.createdAt}</p>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 space-y-1 border-t border-[#F4EDE4] pt-2.5 text-xs text-[#6E5E56]">
-                      {order.items.map((item, idx) => (
-                        <div key={idx} className="flex items-center gap-2">
-                          {(products.find(p => p.id === item.productId)?.image || item.image) && <img className="h-12 w-12 rounded-lg object-cover" referrerPolicy="no-referrer" src={products.find(p => p.id === item.productId)?.image || item.image} alt={item.name}/>}
-                          <span className="flex-1">
-                            {item.name} ({item.variantLabel}) × {item.quantity}
-                          </span>
-                          <span className="tabular-nums font-medium text-[#241C19]">
-                            {formatSom(item.unitPrice * item.quantity)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-
-                    {nextAction && (
-                      <div className="mt-3 flex flex-wrap gap-2 justify-end border-t border-[#F4EDE4] pt-3">
-                        <button
-                          type="button"
-                          disabled={!!savingOrder} onClick={()=>changeOrder(order,'Bekor qilindi')}
-                          className="taste-btn rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 disabled:opacity-50"
-                        >Bekor qilish</button>
-                        <button type="button" disabled={!!savingOrder}
-                          onClick={() => changeOrder(order, nextAction.next)}
-                          className="taste-btn rounded-xl bg-[#DF1B62] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C01453]"
-                        >
-                          {nextAction.label}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        )}
-
+        </>}
+        {section==='discounts'&&<ProductEditor products={products} auth={auth} onSaved={onProductUpdated}/>}
+        {(section==='orders'||section==='overview'||section==='cash')&&
+          <Commerce mode={section} orders={orders} entries={entries} auth={auth} sync={sync} onEntries={onEntries}
+            change={changeOrder} saving={savingOrder} openOrders={()=>setSection('orders')}/>}
         {/* 2. ADD PRODUCT SECTION */}
         {section === 'add-product' && (
           <form onSubmit={handleCreateProduct} className="mt-6 space-y-4">
@@ -565,7 +409,8 @@ export function AdminPanel({
         {/* 3. DISCOUNTS SECTION */}
         {section === 'discounts' && (
           <div className="mt-6 space-y-3">
-            {products.map((product) => {
+            <input type="search" aria-label="Katalogdan qidirish" placeholder="Gul nomi yoki toifasi" className="w-full rounded-xl border p-3" value={catalogQuery} onChange={e=>setCatalogQuery(e.target.value)}/>
+            {products.filter(product=>(product.name+' '+tr(product.category)).toLowerCase().includes(catalogQuery.toLowerCase().trim())).map((product) => {
               const currentPct = product.discountPercent || 0;
               const draft = discountDrafts[product.id] ?? String(currentPct);
               const basePrice = product.sizes[0]?.price || 0;

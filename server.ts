@@ -1,3 +1,4 @@
+import {paidByOrder,validateEntry,type Entry} from './src/finance.ts';
 import {telegramMember,verifySubscriptions,type Network} from './src/server/subscriptions.ts';
 import {inviteCode,referralPoints} from './src/server/referrals.ts';
 import {storyRoutes} from './src/server/stories.ts';
@@ -667,9 +668,22 @@ export async function createAppServer() {
     res.json({ok: true});
   }));
 
+  const journalKey='admin-cash-v1';
+  function journal(raw:string|null|undefined):Entry[]{return JSON.parse(raw??'[]')}
   app.get('/api/orders', requireAdmin, route(async (_req, res) => {
-    const orders = await getOrdersFromDb();
-    res.json({orders});
+    const [orders,raw]=await Promise.all([getOrdersFromDb(),getSetting(journalKey)]);
+    res.json({orders,entries:journal(raw)});
+  }));
+  app.post('/api/admin/entries',requireAdmin,route(async(req,res)=>{
+    const [orders,previous]=await Promise.all([getOrdersFromDb(),getSetting(journalKey)]);
+    const entries=journal(previous);
+    if(entries.some(e=>e.id===req.body?.id)){res.json({entries});return}
+    if(entries.length!==req.body?.version){res.sendStatus(409);return}
+    const entry=validateEntry(req.body,orders,entries);
+    if(!entry){res.sendStatus(422);return}
+    entries.unshift(entry);
+    if(!await storage.saveRewards(journalKey,previous,JSON.stringify(entries))){res.sendStatus(409);return}
+    res.status(201).json({entries});
   }));
 
   async function verifiedAccount(req: express.Request, res: express.Response) {
@@ -796,8 +810,10 @@ export async function createAppServer() {
     if (!accountId) return;
     const allOrders=await getOrdersFromDb();
     const referrals=referralPoints(allOrders,accountId);
+    const paid=paidByOrder(journal(await getSetting(journalKey)));
     const orders = allOrders.filter(order => order.accountId === accountId)
-      .map(({orderNumber, status, subtotal, total}) => ({orderNumber, status, total,
+      .map(({id,orderNumber,status,subtotal,total,deliveryMethodId,deliverySlot}) => ({orderNumber,status,total,
+        pickup:deliveryMethodId==='pickup',slot:deliverySlot,paid:paid.get(id)??0,
         points: status === 'Yetkazib berildi' ? earnedPoints(subtotal) : 0}));
     const {r}=await checkedRewards("promo-" + accountId);
     const funds=wallet(r,allOrders,accountId,referrals);
@@ -805,6 +821,15 @@ export async function createAppServer() {
       points:funds.points,social:funds.instagram+funds.telegram,used:funds.used});
   }));
 
+  // Only the unguessable receipt ID returned to the ordering browser can resolve this status.
+  app.post('/api/order-progress',route(async(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    const id=req.body?.id;
+    if(typeof id!=='string'||!/^ord-[a-f0-9-]{36}$/.test(id)){res.sendStatus(404);return}
+    const order=(await getOrdersFromDb()).find(o=>o.id===id);
+    if(!order){res.sendStatus(404);return}
+    res.json({status:order.status});
+  }));
   app.post('/api/orders', route(async (req, res) => {
     const body = req.body as Partial<FlowerOrder> & {pointsToUse?:number;socialDiscount?: number; items?: OrderItemRecord[]};
 

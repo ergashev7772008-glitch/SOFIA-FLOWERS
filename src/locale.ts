@@ -1,4 +1,6 @@
 const ru:Record<string,string> = {
+  "Topshirildi":"Выдано",
+  "To‘langan":"Оплачено",
   "Ball bilan":"Баллами",
   "Ball ishlatish":"Списать баллы",
   "1 ball = 1 so‘m. Yetkazish haqi alohida.":"1 балл = 1 сум. Доставка оплачивается отдельно.",
