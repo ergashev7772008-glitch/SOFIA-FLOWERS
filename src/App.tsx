@@ -1,3 +1,4 @@
+import type {Entry} from './finance';
 import {Promo} from './components/Promo';
 import type {TelegramWebAppUser} from './types/telegram';
 import {useEffect, useMemo, useRef, useState} from 'react';
@@ -44,6 +45,8 @@ export default function App() {
     return ()=>clearTimeout(timer);
   },[added]);
   const [auth, setAuth] = useState('');
+  const [entries,setEntries]=useState<Entry[]>([]);
+  const [sync,setSync]=useState('');
   const revision = useRef(0);
   const [products, setProducts] = useState<BouquetProduct[]>(BOUQUET_CATALOG);
   const [orders, setOrders] = useState<FlowerOrder[]>([]);
@@ -78,9 +81,14 @@ export default function App() {
         }
         if (auth) {
           const res = await fetch('/api/orders', {headers: {Authorization: auth}, cache: 'no-store'});
-          if (mounted && res.ok) setOrders((await res.json()).orders);
+          if(!res.ok||!response.ok)throw Error();
+          const snapshot=await res.json();
+          if(mounted&&revision.current===requestRevision){
+            setOrders(snapshot.orders);setEntries(snapshot.entries);
+            setSync(new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Tashkent'}));
+          }
         }
-      } catch { /* Keep the last catalog during network interruptions. */ }
+      } catch {if(auth&&mounted)setSync('error')}
       finally { refreshing = false; }
     }
     void refresh();
@@ -129,7 +137,7 @@ export default function App() {
   }, [activeTab, cartCount, cartSubtotal,lang]);
 
   const handleSelectTab = (tab: MiniAppTab) => {
-    if (tab !== 'admin') { setAuth(''); setOrders([]); }
+    if (tab !== 'admin') { setAuth(''); setOrders([]);setEntries([]);setSync(''); }
     setActiveTab(tab);
     window.scrollTo({top: 0, behavior:tab===activeTab?'auto':'instant'});
   };
@@ -210,6 +218,7 @@ export default function App() {
       if (res.ok) {
         const data = (await res.json()) as {order?: FlowerOrder};
         if (data.order) {
+          revision.current++;
           setOrders((prev) =>
             prev.map((o) => (o.id === orderId ? data.order! : o))
           );
@@ -251,7 +260,7 @@ export default function App() {
           {activeTab==='free' && <Promo shop={()=>handleSelectTab('catalog')} login={()=>handleSelectTab('account')}/>}
           {activeTab === 'account' && <Account onShop={() => handleSelectTab('catalog')}/>}
           {activeTab === 'admin' && (
-            <AdminPanel auth={auth} onUnlock={setAuth}
+            <AdminPanel entries={entries} sync={sync} onEntries={next=>{revision.current++;setEntries(next)}} auth={auth} onUnlock={setAuth}
               products={products}
               orders={orders}
               onProductCreated={(product) => { revision.current++; setProducts(prev => [...prev.filter(p => p.id !== product.id), product]); }}

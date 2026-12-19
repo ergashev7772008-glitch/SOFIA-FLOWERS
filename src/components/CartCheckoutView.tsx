@@ -164,6 +164,24 @@ export function CartCheckoutView({
     }
   };
 
+  const receiptId=confirmedOrder?.id;
+  useEffect(()=>{
+    if(!receiptId)return;
+    let live=true;
+    async function refresh(){
+      if(document.hidden)return;
+      try{
+        const res=await fetch('/api/order-progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:receiptId}),cache:'no-store'});
+        if(!res.ok)return;
+        const data=await res.json();
+        if(live)setConfirmedOrder(prev=>prev&&prev.id===receiptId?{...prev,status:data.status}:prev);
+      }catch{/* Keep the last known status while offline. */}
+    }
+    const timer=setInterval(refresh,15000);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
+  },[receiptId]);
+
   if (confirmedOrder) {
     return (
       <section className="taste-enter mx-auto max-w-xl px-4 py-8 sm:px-6">
@@ -172,7 +190,10 @@ export function CartCheckoutView({
           <h1 className="font-display mt-3 text-3xl font-semibold text-[#241C19]">
             {tr('Buyurtma')} #{confirmedOrder.orderNumber}
           </h1>
-          <p className="mt-2 text-sm text-[#645A57]">{tr(" Rahmat, ")}{confirmedOrder.customerName}{tr("! SOFIA FLOWERS floristlari gullarni tayyorlashga kirishdi. ")}</p>
+          <p className="mt-2 text-sm text-[#645A57]">{tr('Rahmat,')} {confirmedOrder.customerName}!</p>
+          <p role="status" className="mt-3 rounded-xl bg-[#f8eaf0] p-3 font-semibold text-[#722743]">
+            {confirmedOrder.deliveryMethodId==='pickup'&&confirmedOrder.status==='Yetkazib berildi'?tr('Topshirildi'):tr(confirmedOrder.status)}
+          </p>
 
           <div className="mt-6 space-y-2 rounded-xl bg-[#F4EDE4]/90 p-4 text-left text-[13px]">
             <div className="flex justify-between gap-4">
