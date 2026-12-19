@@ -37,7 +37,6 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
   const [run,play]=useState<Run|null>(null);
   const [busy,wait]=useState(false);
   const [msg,say]=useState('');
-  const [config,configure]=useState<Partial<Record<Social,boolean>>>({});
   const [guest,setGuest]=useState(true);
   useEffect(()=>{
     let live=true,loading=false;
@@ -50,8 +49,6 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
         setGuest(!headers.Authorization);
         if(!headers.Authorization){
           set(null);update(null);
-          const cfg=await fetch('/api/rewards/config',{cache:'no-store'});
-          if(cfg.ok){const data=await cfg.json();if(live)configure(data)}
           return;
         }
         const state=await request('status',{link:panel});
@@ -195,13 +192,13 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
         {(['instagram','telegram','invite','order'] as const).map(k=>{
           const isSocial=k==='instagram'||k==='telegram';
           const confirmed=isSocial&&status?.[k];
-          const active=guest&&isSocial?config[k]:k==='telegram'?status?.bot:status?.ig;
+          const active=k==='telegram'?status?.bot:status?.ig;
           const pending=isSocial&&status?.pending.includes(k);
           const connected=isSocial&&status?.connected.includes(k);
           const Icon={instagram:Instagram,telegram:Send,invite:Users,order:Flower2}[k];
           const title={instagram:'Instagram',telegram:'Telegram',invite:t('Do‘st taklif qilish','Пригласить друга'),order:t('Gul xarid qilish','Купить цветы')}[k];
           const tint={instagram:'linear-gradient(45deg,#e67836,#ca2264,#8334bd)',telegram:'#137bb0',invite:'#89416c',order:'#317962'}[k];
-          const reward=k==='order'?t('Xarid qiymatining 10 foizi ball bo‘ladi','10% от покупки баллами'):k==='invite'?t('+5 000 ball','+5 000 балл.'):confirmed?tr('✓ Tasdiqlangan'):pending?t('Tekshirilmoqda · 0 ball','Проверка · 0 баллов'):!active?t('Tekshiruv ulanmagan','Проверка недоступна'):t('Obuna uchun +20 000 ball','За подписку +20 000 балл.');
+          const reward=k==='order'?t('Xarid qiymatining 10 foizi ball bo‘ladi','10% от покупки баллами'):k==='invite'?t('+5 000 ball','+5 000 балл.'):confirmed?tr('✓ Tasdiqlangan'):pending?t('Tekshirilmoqda · 0 ball','Проверка · 0 баллов'):!active?t('Obuna bo‘lish ↗','Подписаться ↗'):t('Obuna uchun +20 000 ball','За подписку +20 000 балл.');
           return <div key={k} className="club-row">
             <button className="club-toggle" aria-expanded={panel===k} aria-controls={'task-'+k} onClick={()=>{changePanel(panel===k?'':k);say('');copied('')}}>
               <span className="club-icon" style={{background:tint}}><Icon size={22}/></span>
@@ -215,8 +212,9 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
               <p>{t('Hisobingizdan buyurtma bering. Masalan, 200 000 so‘mlik gullar yetkazilgach, 20 000 ball olasiz. Yetkazish haqi hisobga kirmaydi.','Закажите из своего профиля. За цветы на 200 000 сум после доставки вы получите 20 000 баллов. Стоимость доставки не учитывается.')}</p>
               <button className="wine" onClick={guest?login:shop}>{guest?t('Hisobga kirish','Войти'):tr('Gullarni tanlash')} <ArrowRight size={17}/></button>
             </>:<>
-              <p>{!active?tr('Avtomatik tekshiruv hali ulanmagan.'):pending?t('Hozir tasdiqlab bo‘lmadi. Obuna ballari vaqtincha hisoblanmaydi.','Проверка временно недоступна. Баллы за подписку не учитываются.'):confirmed?t('Obuna tasdiqlandi. Obunadan chiqsangiz, qolgan obuna ballari olib tashlanadi.','Подписка подтверждена. При отписке остаток баллов за неё сгорит.'):guest?t('Kiring va obunangizni tasdiqlang.','Войдите и подтвердите подписку.'):connected?t('Obuna faol emas. Qayta obuna bo‘lsangiz, faqat avvalgi qoldiq qaytadi.','Подписка неактивна. При повторной подписке вернётся только остаток.'):t('1. Obuna bo‘ling va shu yerga qayting.','1. Подпишитесь и вернитесь сюда.')}</p>
-              {guest&&active?<button className="wine" onClick={login}>{t('Hisobga kirish','Войти')}</button>:<a className="outline" target="_blank" rel="noopener noreferrer" href={links[k]}>{title} ↗</a>}
+              <p>{!active?t('Yangi buketlarimizni kuzatib boring.','Следите за нашими новыми букетами.'):pending?t('Hozir tasdiqlab bo‘lmadi. Obuna ballari vaqtincha hisoblanmaydi.','Проверка временно недоступна. Баллы за подписку не учитываются.'):confirmed?t('Obuna tasdiqlandi. Obunadan chiqsangiz, qolgan obuna ballari olib tashlanadi.','Подписка подтверждена. При отписке остаток баллов за неё сгорит.'):guest?t('Kiring va obunangizni tasdiqlang.','Войдите и подтвердите подписку.'):connected?t('Obuna faol emas. Qayta obuna bo‘lsangiz, faqat avvalgi qoldiq qaytadi.','Подписка неактивна. При повторной подписке вернётся только остаток.'):t('1. Obuna bo‘ling va shu yerga qayting.','1. Подпишитесь и вернитесь сюда.')}</p>
+              {guest&&<button className="wine" onClick={login}>{t('Hisobga kirish','Войти')}</button>}
+              {<a className="outline" target="_blank" rel="noopener noreferrer" href={links[k]}>{title} ↗</a>}
               {status&&active&&!confirmed&&!connected&&<>
                 {k==='instagram'&&<><p>{t('2. Kodni nusxalang va yuboring.','2. Скопируйте и отправьте код.')}</p>
                 <button className="outline select-all" onClick={async()=>{try{await navigator.clipboard.writeText(status.code);copied(t('Kod nusxalandi','Код скопирован'))}catch{copied(status.code)}}}><Copy size={16}/>{status.code}</button></>}

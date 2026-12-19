@@ -551,7 +551,7 @@ export async function createAppServer() {
   storyRoutes(app);
   app.post('/api/admin/login', requireAdmin, (_req, res) => res.json({ok: true}));
   app.get('/api/admin/recipient', requireAdmin, route(async (_req, res) => {
-    res.json({recipient: await getSetting('notify_recipient') || TELEGRAM_ADMIN_CHAT_ID, botConfigured: Boolean(TELEGRAM_BOT_TOKEN)});
+    res.set('Cache-Control','private, no-store').json({subscriptions:{instagram:ig,telegram:!!bot},recipient: await getSetting('notify_recipient') || TELEGRAM_ADMIN_CHAT_ID, botConfigured: Boolean(TELEGRAM_BOT_TOKEN)});
   }));
   app.put('/api/admin/recipient', requireAdmin, route(async (req, res) => {
     const value = req.body?.recipient;
@@ -705,7 +705,6 @@ export async function createAppServer() {
     process.env.TELEGRAM_BOT_USERNAME?.replace(/^@/,'');
   const ig = Boolean(process.env.IG_ACCOUNT_ID && process.env.IG_ACCESS_TOKEN &&
     process.env.IG_VERIFY_TOKEN && process.env.IG_APP_SECRET);
-  app.get('/api/rewards/config',(_req,res)=>{res.set('Cache-Control','no-store').json({instagram:ig,telegram:!!bot})});
   const challenge = (id:string, slot:number) => 'SF'+createHmac('sha256',
     process.env.IG_APP_SECRET || TELEGRAM_BOT_TOKEN || 'disabled').update(id+':'+slot).digest('hex').slice(0,16);
   async function follows(network:string, sender:string) {

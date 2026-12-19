@@ -1,3 +1,4 @@
+import {tr} from '../locale';
 import {Stories} from './Stories';
 import {ImageFile} from './ImageFile';
 import {ProductEditor} from './ProductEditor';
@@ -97,11 +98,12 @@ export function AdminPanel({
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Notification recipient state
+  const [subscriptions,setSubscriptions]=useState<{instagram:boolean;telegram:boolean}>();
   const [botReady, setBotReady] = useState<boolean>();
   const [notifyRecipient, setNotifyRecipient] = useState('');
   useEffect(() => {
     if (auth) fetch('/api/admin/recipient', {headers: {Authorization: auth}})
-      .then(res => res.ok ? res.json() : null).then(data => {if (data) {setNotifyRecipient(data.recipient); setBotReady(data.botConfigured); }}).catch(() => {});
+      .then(res => res.ok ? res.json() : null).then(data => {if (data) {setNotifyRecipient(data.recipient); setBotReady(data.botConfigured);setSubscriptions(data.subscriptions); }}).catch(() => {});
   }, [auth]);
 
   const showToast = (msg: string) => {
@@ -246,6 +248,11 @@ export function AdminPanel({
 
   return (
     <section className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      {subscriptions&&(!subscriptions.instagram||!subscriptions.telegram)&&
+        <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <strong>{[!subscriptions.instagram&&'Instagram',!subscriptions.telegram&&'Telegram'].filter(Boolean).join(' · ')}</strong>
+          <p>{tr('Avtomatik tekshiruv hali ulanmagan.')}</p>
+        </div>}
       <Stories auth={auth}/>
       <div className="taste-surface rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EADFD3] pb-4">
