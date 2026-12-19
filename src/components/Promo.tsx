@@ -81,7 +81,7 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
       if(action!=='start')void customerHeaders().then(headers=>fetch('/api/account',{headers,cache:'no-store'})).then(res=>res.ok?res.json():null).then(data=>{if(data)update(data)}).catch(()=>{});
       if(action==='start') {changePanel('');summary(null);play(result.run!);window.scrollTo(0,0);}
       else {
-        say(result.added?'+'+number(result.added)+tr(" ball kartochkangizga qo‘shildi!"):action==='finish' && result.resetAt?tr("Rekord uchun parvoz. Bu davr bonusi allaqachon olingan."):action==='finish'?tr("1 ball uchun kamida 4 ta to‘siqdan o‘ting."):tr("Yana urinib ko‘ring."));
+        say(result.added?'+'+number(result.added)+tr(" ball kartochkangizga qo‘shildi!"):action==='finish' && result.resetAt?tr("Rekord uchun parvoz. Bu davr bonusi allaqachon olingan."):action==='finish'?tr("1 000 ball uchun kamida 4 ta to‘siqdan o‘ting."):tr("Yana urinib ko‘ring."));
         window.dispatchEvent(new Event('refresh-points'));
       }
     } catch (e) {
@@ -185,7 +185,7 @@ export function Promo({login,shop}:{login:()=>void;shop:()=>void}) {
             <path d="M84 4L87 12L95 15L87 18L84 26L81 18L73 15L81 12Z" fill="#d89032"/>
           </svg>
           <h2>{t('Gulzor parvozi','Полёт над цветами')}</h2>
-          <p>{status?.resetAt?t('Rekord uchun o‘ynang','Играйте на рекорд'):t('Har 4 ta to‘siq uchun 1 ball. Jami 25 ballgacha.','1 балл за каждые 4 препятствия. До 25 баллов.')}</p>
+          <p>{status?.resetAt?t('Rekord uchun o‘ynang','Играйте на рекорд'):t('Har 4 ta to‘siq uchun 1 000 ball. Jami 25 000 ballgacha.','1 000 баллов за каждые 4 препятствия. До 25 000 баллов.')}</p>
           <button className="wine" disabled={busy||(!guest&&!status)} onClick={guest?login:()=>{changePanel('');void submit('start')}}><Play size={16} fill="currentColor"/>{guest?t('Kirib o‘ynash','Войти и играть'):tr('O‘ynash')}</button>
           {!!status?.resetAt&&<div className="mt-2">{tr('Keyingi bonus · ')}{nextDate(status.resetAt)}</div>}
           <details><summary>{t('Qanday o‘ynaladi?','Как играть?')}</summary><div>{t('Ekranga bosib qushni uchiring. Har 15 kunda kamida 4 ta to‘siqdan o‘tgan birinchi parvozingizga ball beriladi.','Касайтесь экрана, чтобы птица взлетала. Раз в 15 дней баллы начисляются за первый полёт с 4 и более препятствиями.')}</div></details>
@@ -301,7 +301,7 @@ function Garden({run,finish,remaining}:{run:Run;remaining:number;finish:(frames:
       ctx.fillStyle='white';ctx.font='bold 12px sans-serif';
       ctx.fillText(level+tr('-bosqich'),56,26);
       ctx.fillText(score+tr(' ta'),152,26);
-      ctx.fillStyle='#ffdf90';ctx.fillText(remaining?'+'+number(flightPoints(score))+tr(' ball'):tr("Rekord"),254,26);
+      ctx.fillStyle='#ffdf90';ctx.fillText(remaining?'+'+number(flightPoints(score))+tr(' ball'):tr("Rekord"),254,26,100);
       if(!frame){
         ctx.fillStyle='#183f43ee';ctx.beginPath();ctx.roundRect(51,240,218,44,22);ctx.fill();
         ctx.fillStyle='white';ctx.font='bold 16px sans-serif';ctx.fillText(tr("Uchish uchun bosing"),160,262);
